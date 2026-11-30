@@ -1,5 +1,5 @@
 // FSCC Service Worker v2
-const CACHE_NAME = 'fscc-v42';
+const CACHE_NAME = 'fscc-v43';
 const ASSETS = [
   './',
   './index.html',

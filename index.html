@@ -472,6 +472,27 @@ tbody td{padding:8px 10px;vertical-align:middle;}
 .haccp-stat-val{font-family:var(--mono);font-size:28px;font-weight:500;margin-bottom:4px;}
 .haccp-stat-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;}
 .haccp-action-strip{background:#fff8e8;border:.5px solid #e0c880;border-radius:var(--r);padding:8px 12px;font-size:12px;color:#7a5010;margin-top:6px;display:flex;align-items:center;gap:8px;}
+.sext-summary-bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px;}
+.sext-chip{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;}
+.sext-chip.sext-ok{background:#e6f5ed;color:#1b7a5a;}
+.sext-chip.sext-warn{background:#fff8e1;color:#8a6416;}
+.sext-chip.sext-expired{background:#fde8e8;color:#c04040;}
+.sext-chip.sext-inactive{background:var(--bg);color:var(--text3);border:1px solid var(--border);}
+.sext-card{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;}
+.sext-card.anulado{opacity:.55;border-left:3px solid var(--red);}
+.sext-card-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.sext-card-title{font-size:13px;font-weight:600;color:var(--text);}
+.sext-card-row{font-size:11px;color:var(--text2);margin-top:4px;}
+.sext-card-row span{margin-right:12px;}
+.sext-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.sext-estado{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;letter-spacing:.02em;}
+.sext-estado.aldia{background:#e6f5ed;color:#1b7a4a;}
+.sext-estado.porvencer{background:#fff8e1;color:#8a6416;}
+.sext-estado.vencido{background:#fde8e8;color:#c04040;}
+.sext-firma-box{background:var(--bg2);border:1px solid var(--border-light);border-radius:var(--r);padding:10px 12px;margin-top:8px;}
+.sext-firma-ok{background:#e6f5ed;border-color:#a8dbb8;}
+.sext-hist-line{display:flex;align-items:flex-start;gap:8px;padding:4px 0;font-size:11px;color:var(--text3);border-left:2px solid var(--border);margin-left:4px;padding-left:10px;}
+.sext-doc-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--border-light);border-radius:var(--r);margin-bottom:4px;font-size:11px;background:var(--bg);}
 </style>
 <!-- Google AI SDK (Gemini) — independiente de Firebase -->
 <script type="module">
@@ -671,6 +692,7 @@ if('serviceWorker' in navigator){
   <button class="nav-tab admin-only sv-admin-only" onclick="switchView('haccp',this)">🌡 HACCP/CAA</button>
   <button class="nav-tab sv-admin-only" id="tabMant" onclick="switchView('mantenimiento',this)">🔧 Mantenimiento <span id="mantBadge" style="display:none;" class="badge-mant-count">0</span></button>
   <button class="nav-tab sv-admin-only" id="tabTraz" onclick="switchView('trazabilidad',this)">📦 Trazabilidad <span id="trazBadge" style="display:none;" class="badge-mant-count">0</span></button>
+  <button class="nav-tab sv-admin-only" id="tabServExt" onclick="switchView('servicios-ext',this)">🏢 Servicios Ext.</button>
   <button class="nav-tab admin-strict-only" onclick="switchView('stock',this)">📦 Stock</button>
   <button class="nav-tab admin-strict-only" onclick="switchView('auditoria',this)">Auditoría</button>
   <button class="nav-tab admin-strict-only" onclick="switchView('config',this)">Configuración</button>
@@ -1069,6 +1091,23 @@ if('serviceWorker' in navigator){
       <div class="fg" style="max-width:220px;margin:0;">
         <label>Horas de conservación</label>
         <input type="number" min="1" id="cfgHorasMuestraTestigo" onchange="guardarHorasMuestraTestigo(this.value)" />
+      </div>
+    </div>
+    <div class="config-section" style="grid-column:1/-1;">
+      <h3>🏢 Servicios Externos</h3>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:12px;max-width:480px;">
+        <div class="fg" style="margin:0;">
+          <label>Días de alerta antes de vencimiento</label>
+          <input type="number" min="1" id="cfgUmbralVencServicio" value="15" onchange="guardarUmbralVencServicio(this.value)" />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label style="font-size:12px;font-weight:600;">Rubros de servicios</label>
+        <div id="cfgRubrosServicios"></div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <input id="cfgRubroNuevo" placeholder="Nuevo rubro..." style="flex:1;font-size:12px;" />
+          <button class="btn btn-outline btn-sm" onclick="agregarRubroServicio()">+ Agregar</button>
+        </div>
       </div>
     </div>
     <div class="config-section" style="grid-column:1/-1;">
@@ -2423,8 +2462,167 @@ if('serviceWorker' in navigator){
   </div>
 </div>
 
+<!-- ══ VISTA: SERVICIOS EXTERNOS ══ -->
+<div class="view" id="view-servicios-ext">
+  <div class="toolbar" style="margin-bottom:1rem;">
+    <div class="sl" style="margin:0;border:none;padding:0;">🏢 Servicios Externos</div>
+  </div>
+  <div style="display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap;">
+    <button class="haccp-subtab active" id="sextTabContratistas" onclick="switchServTab('contratistas',this)">🏭 Contratistas</button>
+    <button class="haccp-subtab" id="sextTabServicios" onclick="switchServTab('servicios',this)">📅 Servicios</button>
+    <button class="haccp-subtab" id="sextTabVisitas" onclick="switchServTab('visitas',this)">✍ Visitas</button>
+  </div>
+  <div id="sextPanelContratistas"></div>
+  <div id="sextPanelServicios" style="display:none;"></div>
+  <div id="sextPanelVisitas" style="display:none;"></div>
+</div>
+
+<!-- ══ MODAL: CONTRATISTA ══ -->
+<div class="modal-bg" id="modalContratista" onclick="handleModalClick(event,'modalContratista')">
+  <div class="modal-box xl" style="max-width:520px;">
+    <button class="modal-close" onclick="closeModal('modalContratista')">✕</button>
+    <div class="modal-title" id="modalContratistaTitle">Nuevo contratista</div>
+    <input type="hidden" id="sextCtrEditId" value="" />
+    <label class="fl">Empresa *<input id="sextCtrEmpresa" /></label>
+    <label class="fl">Rubro *
+      <select id="sextCtrRubro"><option value="">Seleccionar...</option></select>
+    </label>
+    <label class="fl">Contacto<input id="sextCtrContacto" /></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label class="fl">Teléfono<input id="sextCtrTel" /></label>
+      <label class="fl">Mail<input id="sextCtrMail" type="email" /></label>
+    </div>
+    <label class="fl">CUIT<input id="sextCtrCuit" placeholder="30-12345678-9" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalContratista')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarContratista()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: DOCUMENTOS DEL CONTRATISTA ══ -->
+<div class="modal-bg" id="modalCtrDocs" onclick="handleModalClick(event,'modalCtrDocs')">
+  <div class="modal-box xl" style="max-width:560px;">
+    <button class="modal-close" onclick="closeModal('modalCtrDocs')">✕</button>
+    <div class="modal-title">📄 Documentos del contratista</div>
+    <div id="sextCtrDocsListado"></div>
+    <hr style="margin:12px 0;border:none;border-top:1px solid var(--border-light);"/>
+    <div class="modal-title" style="font-size:13px;">Agregar documento</div>
+    <input type="hidden" id="sextCtrDocsCtrId" value="" />
+    <label class="fl">Tipo *<input id="sextDocTipo" placeholder="Seguro, Habilitación, etc." /></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label class="fl">Emisión<input id="sextDocEmision" type="date" /></label>
+      <label class="fl">Vencimiento *<input id="sextDocVenc" type="date" /></label>
+    </div>
+    <label class="fl">Entidad<input id="sextDocEntidad" /></label>
+    <label class="fl">Adjunto (máx 1MB)
+      <input type="file" id="sextDocFile" accept="image/*,.pdf" style="font-size:12px;" />
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalCtrDocs')">Cerrar</button>
+      <button class="btn btn-primary" onclick="guardarDocContratista()">Agregar documento</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: SERVICIO PROGRAMADO ══ -->
+<div class="modal-bg" id="modalServicioProg" onclick="handleModalClick(event,'modalServicioProg')">
+  <div class="modal-box xl" style="max-width:520px;">
+    <button class="modal-close" onclick="closeModal('modalServicioProg')">✕</button>
+    <div class="modal-title" id="modalServicioProgTitle">Nuevo servicio programado</div>
+    <input type="hidden" id="sextSvcEditId" value="" />
+    <label class="fl">Contratista *
+      <select id="sextSvcContratista"><option value="">Seleccionar...</option></select>
+    </label>
+    <label class="fl">Descripción *<input id="sextSvcDesc" placeholder="Limpieza de campanas, control de ascensores..." /></label>
+    <label class="fl">Frecuencia *
+      <select id="sextSvcFrec">
+        <option value="mensual">Mensual</option>
+        <option value="bimestral">Bimestral</option>
+        <option value="trimestral">Trimestral</option>
+        <option value="semestral">Semestral</option>
+        <option value="anual">Anual</option>
+        <option value="custom">Cada N días</option>
+      </select>
+    </label>
+    <label class="fl" id="sextSvcFrecDiasWrap" style="display:none;">Cada cuántos días<input id="sextSvcFrecDias" type="number" min="1" /></label>
+    <label class="fl">Sector / Área
+      <select id="sextSvcSector"><option value="">General</option></select>
+    </label>
+    <label class="fl">Próxima fecha *<input id="sextSvcProxFecha" type="date" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalServicioProg')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarServicioProg()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: REGISTRAR VISITA ══ -->
+<div class="modal-bg" id="modalVisitaServ" onclick="handleModalClick(event,'modalVisitaServ')">
+  <div class="modal-box xl" style="max-width:580px;">
+    <button class="modal-close" onclick="closeModal('modalVisitaServ')">✕</button>
+    <div class="modal-title">✍ Registrar visita</div>
+    <input type="hidden" id="sextVisEditSvcId" value="" />
+    <label class="fl">Fecha *<input id="sextVisFecha" type="date" /></label>
+    <label class="fl">Contratista
+      <select id="sextVisContratista" disabled><option value="">—</option></select>
+    </label>
+    <label class="fl">Servicio
+      <input id="sextVisServicio" readonly style="background:var(--bg2);" />
+    </label>
+    <label class="fl">Quién vino (nombre del técnico) *<input id="sextVisQuien" /></label>
+    <label class="fl">Descripción del trabajo *<textarea id="sextVisDesc" rows="3"></textarea></label>
+    <label class="fl">Observaciones<textarea id="sextVisObs" rows="2"></textarea></label>
+    <label class="fl">Adjunto — comprobante (máx 1MB)
+      <input type="file" id="sextVisFile" accept="image/*,.pdf" style="font-size:12px;" />
+    </label>
+    <div class="sext-firma-box">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Firma de conformidad</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Ingresá tu contraseña para firmar la conformidad del servicio</div>
+      <input id="sextVisPass" type="password" placeholder="Contraseña" style="width:100%;margin-bottom:4px;" />
+    </div>
+    <div style="margin-top:10px;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" id="sextVisHallazgo" /> Se detectó un hallazgo / No Conformidad
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalVisitaServ')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarVisitaServ()">Registrar visita</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: DETALLE VISITA ══ -->
+<div class="modal-bg" id="modalVisitaDetalle" onclick="handleModalClick(event,'modalVisitaDetalle')">
+  <div class="modal-box xl" style="max-width:560px;">
+    <button class="modal-close" onclick="closeModal('modalVisitaDetalle')">✕</button>
+    <div class="modal-title">Detalle de visita</div>
+    <div id="sextVisitaDetalleBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalVisitaDetalle')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: ANULAR (servicios ext) ══ -->
+<div class="modal-bg" id="modalAnularSext" onclick="handleModalClick(event,'modalAnularSext')">
+  <div class="modal-box" style="max-width:420px;">
+    <button class="modal-close" onclick="closeModal('modalAnularSext')">✕</button>
+    <div class="modal-title">⚠ Anular registro</div>
+    <div id="sextAnularInfo" style="font-size:12px;color:var(--text2);margin-bottom:8px;"></div>
+    <label class="fl">Motivo de anulación *<textarea id="sextAnularMotivo" rows="2"></textarea></label>
+    <input type="hidden" id="sextAnularTipo" value="" />
+    <input type="hidden" id="sextAnularId" value="" />
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalAnularSext')">Cancelar</button>
+      <button class="btn btn-primary" style="background:var(--red);" onclick="confirmarAnularSext()">Anular</button>
+    </div>
+  </div>
+</div>
+
 </main>
-<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v42</footer>
+<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v43</footer>
 </div><!-- /app-wrap -->
 
 <!-- ══ MODAL FOTO ══ -->
@@ -2966,10 +3164,28 @@ function construirDatosDemo(){
     supervisorNombre:'Marta Ibáñez', supervisorTs: nowISO()
   });
 
+  const servExtDemo = { contratistas:[], servicios:[], visitas:[] };
+  servExtDemo.contratistas.push(
+    {id:'ctr_demo1',empresa:'LimpiaAire S.A.',rubro:'Filtros de aire',contacto:'Roberto Méndez',telefono:'341-4551000',mail:'info@limpiaire.com',cuit:'30-71234567-9',activo:true,documentos:[{id:'doc_d1',tipo:'Seguro de responsabilidad civil',fechaEmision:addDays(hoy,-180),fechaVenc:addDays(hoy,185),entidad:'La Segunda Seguros',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo2',empresa:'Plomería Integral SRL',rubro:'Plomería',contacto:'Carlos Ruiz',telefono:'341-4552000',mail:'carlos@plomint.com',cuit:'30-71234568-0',activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo3',empresa:'ServCampanas Rosario',rubro:'Campanas',contacto:'Lucía Fern.',telefono:'341-4553000',mail:'servcampanas@mail.com',cuit:'30-71234569-1',activo:true,documentos:[{id:'doc_d2',tipo:'Habilitación municipal',fechaEmision:addDays(hoy,-300),fechaVenc:addDays(hoy,8),entidad:'Municipalidad de Rosario',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo4',empresa:'Ascensores del Litoral',rubro:'Ascensores',contacto:'Martín Gómez',telefono:'341-4554000',mail:'info@asclit.com',cuit:'30-71234570-2',activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
+  );
+  servExtDemo.servicios.push(
+    {id:'svc_demo1',contratistaId:'ctr_demo1',descripcion:'Limpieza y cambio de filtros de aire',frecuencia:'trimestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,30),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'svc_demo2',contratistaId:'ctr_demo2',descripcion:'Desobstrucción de canaletas y desagües',frecuencia:'semestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,5),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'svc_demo3',contratistaId:'ctr_demo3',descripcion:'Limpieza profunda de campanas extractoras',frecuencia:'bimestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,-3),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'svc_demo4',contratistaId:'ctr_demo4',descripcion:'Control y mantenimiento de montacargas',frecuencia:'mensual',frecuenciaDias:null,sector:'',proximaFecha:addDays(hoy,20),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
+  );
+  servExtDemo.visitas.push({
+    id:'vis_demo1',servicioId:'svc_demo1',contratistaId:'ctr_demo1',fecha:addDays(hoy,-60),quienVino:'Roberto Méndez (técnico)',descripcionTrabajo:'Se reemplazaron 4 filtros de aire en campana principal y 2 en campana auxiliar. Se verificó caudal de extracción.',observaciones:'Filtros en buen estado general, próximo cambio trimestral.',adjuntoBase64:null,adjuntoNombre:null,registradoPor:'Marta Ibáñez',registradoTs:nowISO(),firmaConformidad:'Coordinador Demo',firmaConformidadUser:'coord.demo',firmaConformidadTs:nowISO(),hallazgo:false,hallazgoNCId:null,anulado:false,anuladoPor:null,anuladoTs:null,anuladoMotivo:null
+  });
+
   return {
-    currentUser: usersDemo[0], // arranca como Coordinador — ver cambiarRolDemo para saltar de rol
+    currentUser: usersDemo[0],
     users: usersDemo, cfg: cfgDemo, catalogo: catalogoDemo,
-    tasks: tasksDemo, traz: trazDemo, rondas: rondasDemo
+    tasks: tasksDemo, traz: trazDemo, rondas: rondasDemo,
+    serviciosExt: servExtDemo
   };
 }
 
@@ -3017,6 +3233,7 @@ function entrarModoDemo(){
   haccpLogs = [];
   mantSolicitudes = [];
   capacitaciones = [];
+  serviciosExt = seed.serviciosExt || {contratistas:[],servicios:[],visitas:[]};
   document.getElementById('loginScreen').classList.remove('active');
   pintarShellAppLogueada(seed.currentUser);
   const sel = document.getElementById('demoRolSelector');
@@ -3346,7 +3563,7 @@ async function eliminarInstitucion(){
   const btn = document.getElementById('giBtnEliminar');
   btn.disabled = true; btn.textContent = 'Eliminando...';
   try{
-    const colecciones = ['fscc_users','fscc_cfg','fscc_tasks','fscc_audit','fscc_notif','fscc_haccp','fscc_mant','fscc_traz','fscc_rondas','fscc_catalogo','fscc_cap','fscc_stock'];
+    const colecciones = ['fscc_users','fscc_cfg','fscc_tasks','fscc_audit','fscc_notif','fscc_haccp','fscc_mant','fscc_traz','fscc_rondas','fscc_catalogo','fscc_cap','fscc_stock','fscc_servicios'];
     await Promise.all(colecciones.map(col =>
       window._fsDelete(window._fsDoc('instituciones/'+_giInstId+'/'+col+'/data')).catch(()=>{})
     ));
@@ -3487,7 +3704,7 @@ function fbUnwatchAll(){_snapListeners.forEach(u=>u());_snapListeners=[];}
 let _migracionInstitucionHecha = false;
 async function migrarAEstructuraInstituciones(){
   if(!window._db || _migracionInstitucionHecha) return;
-  const colecciones = ['fscc_users','fscc_cfg','fscc_tasks','fscc_audit','fscc_notif','fscc_haccp','fscc_mant','fscc_traz','fscc_rondas','fscc_catalogo','fscc_cap','fscc_stock'];
+  const colecciones = ['fscc_users','fscc_cfg','fscc_tasks','fscc_audit','fscc_notif','fscc_haccp','fscc_mant','fscc_traz','fscc_rondas','fscc_catalogo','fscc_cap','fscc_stock','fscc_servicios'];
   let huboCambios = false;
   for(const col of colecciones){
     try{
@@ -3598,13 +3815,16 @@ const DEFAULT_CFG={
   recurrentes:{},
   mantEmail:'',
   mantWhatsapp:'',
-  mantURLSistema:''
+  mantURLSistema:'',
+  rubrosServicios:['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'],
+  umbralVencServicio:15
 };
 
 // ═══════════════════════════════════════════════════
 //  STATE
 // ═══════════════════════════════════════════════════
 let cfg, tasks, users, auditLog, notifications, currentUser=null, editingId, cubreEditIdx=null;
+let serviciosExt = { contratistas:[], servicios:[], visitas:[] };
 
 // ═══════════════════════════════════════════════════
 //  JERARQUÍA DE ROLES
@@ -3657,7 +3877,7 @@ async function loadDataFromFirebase(){
     const fbVacio = !tasksCargado && !fbUsers && !fbCfg;
 
     if(fbUsers){users=fbUsers;LS.set('fscc_users',users);}
-    if(fbCfg){cfg=fbCfg;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];LS.set('fscc_cfg',cfg);}
+    if(fbCfg){cfg=fbCfg;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);}
     if(tasksCargado){
       // tasks ya cargadas arriba vía subcollections
     } else if(fbVacio){
@@ -3776,6 +3996,28 @@ async function loadDataFromFirebase(){
     }
     LS.set('fscc_stock', stock);
 
+    // Servicios Externos: contratistas en doc config, servicios/visitas en subcollections
+    const fbServExt = await fbLoad('fscc_servicios');
+    if(fbServExt){serviciosExt.contratistas=fbServExt.contratistas||[];}
+    else{loadServiciosExt();}
+    const [sextSvc, sextVis] = await Promise.all([
+      loadServExtSubFromFirebase('svc'), loadServExtSubFromFirebase('vis')
+    ]);
+    if(sextSvc.length) serviciosExt.servicios = sextSvc;
+    else if(fbServExt && fbServExt.servicios && fbServExt.servicios.length){
+      serviciosExt.servicios = fbServExt.servicios;
+      migrateServExtSubToSubcollections('svc', fbServExt.servicios);
+    } else { serviciosExt.servicios = serviciosExt.servicios||[]; }
+    if(sextVis.length) serviciosExt.visitas = sextVis;
+    else if(fbServExt && fbServExt.visitas && fbServExt.visitas.length){
+      serviciosExt.visitas = fbServExt.visitas;
+      migrateServExtSubToSubcollections('vis', fbServExt.visitas);
+    } else { serviciosExt.visitas = serviciosExt.visitas||[]; }
+    if(fbServExt && (fbServExt.servicios || fbServExt.visitas)){
+      fbSave('fscc_servicios', {contratistas:serviciosExt.contratistas||[]}).catch(()=>{});
+    }
+    LS.set('fscc_servicios', serviciosExt);
+
     if(currentUser)renderAll();
     showSyncStatus('☁ Sincronizado','green');
 
@@ -3792,7 +4034,7 @@ async function loadDataFromFirebase(){
     fbWatch('fscc_cfg',(val)=>{
       if(_localSaveInProgress)return;
       if(!val)return; // documento vacío/inexistente — no pisar el cfg local válido
-      cfg=val;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];LS.set('fscc_cfg',cfg);
+      cfg=val;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);
       _renderAllDebounced();
     });
     fbWatch('fscc_users',(val)=>{
@@ -3859,6 +4101,18 @@ async function loadDataFromFirebase(){
       LS.set('fscc_stock',stock);
       if(currentUser && document.getElementById('view-stock') && document.getElementById('view-stock').classList.contains('active')) renderStActive();
     });
+    // Servicios Externos: config (contratistas) en doc único, servicios/visitas en subcollections
+    fbWatch('fscc_servicios',(val)=>{
+      if(_localSaveInProgress)return;
+      serviciosExt.contratistas = (val&&val.contratistas)||[];
+      LS.set('fscc_servicios',serviciosExt);
+      if(currentUser && document.getElementById('view-servicios-ext') && document.getElementById('view-servicios-ext').classList.contains('active')) renderServiciosExt();
+    });
+    const _renderServExtIfActive = ()=>{
+      if(currentUser && document.getElementById('view-servicios-ext') && document.getElementById('view-servicios-ext').classList.contains('active')) renderServiciosExt();
+    };
+    fbWatchServExtSub('svc', (items)=>{serviciosExt.servicios=items;}, _renderServExtIfActive);
+    fbWatchServExtSub('vis', (items)=>{serviciosExt.visitas=items;}, _renderServExtIfActive);
   }catch(e){
     console.warn('Firebase sync error:',e);
     showSyncStatus('⚠ Sin conexión — modo local','amber');
@@ -4209,6 +4463,7 @@ function loadData(){
   loadTraz();
   loadRondas();
   loadCatalogo();
+  loadServiciosExt();
   // Sincronizar con Firebase
   if(window._fbReady){
     loadDataFromFirebase();
@@ -4670,8 +4925,8 @@ function audit(accion,detalle='',tag=''){
 function renderAuditoria(){
   const el=document.getElementById('auditList');
   if(!auditLog.length){el.innerHTML='<div style="padding:24px;text-align:center;font-size:13px;color:var(--text3)">Sin registros.</div>';return;}
-  const tagColor={config:'#e8e0f8',tarea:'#e6eef8',incid:'#fde8e8',usuario:'#fdf0e0',sistema:'#ebebE6',notif:'#e6f4ed',haccp:'#fde8ff',trazabilidad:'#e0f0f5'};
-  const tagText={config:'#5020a0',tarea:'#1a4a8a',incid:'#b02020',usuario:'#a05c10',sistema:'#5a5955',notif:'#1a7a4a',haccp:'#7a1a9a',trazabilidad:'#0e6a80'};
+  const tagColor={config:'#e8e0f8',tarea:'#e6eef8',incid:'#fde8e8',usuario:'#fdf0e0',sistema:'#ebebE6',notif:'#e6f4ed',haccp:'#fde8ff',trazabilidad:'#e0f0f5',servicios_ext:'#e0eaf5'};
+  const tagText={config:'#5020a0',tarea:'#1a4a8a',incid:'#b02020',usuario:'#a05c10',sistema:'#5a5955',notif:'#1a7a4a',haccp:'#7a1a9a',trazabilidad:'#0e6a80',servicios_ext:'#1a4a8a'};
   el.innerHTML=auditLog.map(a=>`
     <div class="audit-row">
       <span class="audit-time">${fmtDatetime(a.ts)}</span>
@@ -7751,6 +8006,9 @@ function renderConfig(){
   if(inpCiclo) inpCiclo.value = cfg.cicloMenuFechaInicio || '';
   renderCicloMenuPreview();
   renderInstitucionesConfig();
+  renderRubrosServiciosConfig();
+  const inpUmbral = document.getElementById('cfgUmbralVencServicio');
+  if(inpUmbral) inpUmbral.value = cfg.umbralVencServicio || 15;
 }
 
 function guardarGeminiKey(){
@@ -7822,6 +8080,38 @@ function guardarHorasMuestraTestigo(val){
   cfg.horasMuestraTestigo = n;
   audit('Horas de muestra testigo actualizadas', n+' horas', 'config');
   saveCfg();
+}
+function guardarUmbralVencServicio(val){
+  const n = parseInt(val,10);
+  if(!n || n<1){ alert('Ingresá un número de días válido.'); return; }
+  cfg.umbralVencServicio = n;
+  audit('Umbral alerta servicios ext actualizado', n+' días', 'config');
+  saveCfg();
+}
+function renderRubrosServiciosConfig(){
+  if(!cfg.rubrosServicios) cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];
+  const el = document.getElementById('cfgRubrosServicios');
+  if(!el) return;
+  el.innerHTML = cfg.rubrosServicios.map((r,i)=>'<div style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px;"><span style="flex:1;">'+esc(r)+'</span><button class="btn btn-ghost" style="font-size:10px;padding:2px 6px;color:var(--red);" onclick="eliminarRubroServicio('+i+')">✕</button></div>').join('');
+}
+function agregarRubroServicio(){
+  const inp = document.getElementById('cfgRubroNuevo');
+  const v = inp.value.trim();
+  if(!v) return;
+  if(!cfg.rubrosServicios) cfg.rubrosServicios=[];
+  if(cfg.rubrosServicios.includes(v)){ alert('Ese rubro ya existe.'); return; }
+  cfg.rubrosServicios.push(v);
+  audit('Rubro de servicio agregado: '+v, '', 'config');
+  saveCfg();
+  inp.value='';
+  renderRubrosServiciosConfig();
+}
+function eliminarRubroServicio(idx){
+  const r = cfg.rubrosServicios[idx];
+  cfg.rubrosServicios.splice(idx,1);
+  audit('Rubro de servicio eliminado: '+r, '', 'config');
+  saveCfg();
+  renderRubrosServiciosConfig();
 }
 
 // ═══════════════════════════════════════════════════
@@ -12917,6 +13207,719 @@ function renderStHistorial(){
     + '</tbody></table></div>';
 }
 
+// ═══════════════════════════════════════════════════
+//  MÓDULO SERVICIOS EXTERNOS
+// ═══════════════════════════════════════════════════
+
+function loadServiciosExt(){
+  serviciosExt = LS.get('fscc_servicios') || {contratistas:[],servicios:[],visitas:[]};
+  if(!serviciosExt.contratistas) serviciosExt.contratistas=[];
+  if(!serviciosExt.servicios) serviciosExt.servicios=[];
+  if(!serviciosExt.visitas) serviciosExt.visitas=[];
+}
+
+function _rutaServExtCol(sub){ return 'instituciones/'+INSTITUCION_ID+'/fscc_servicios_'+sub; }
+function _rutaServExtDoc(sub,itemId){ return 'instituciones/'+INSTITUCION_ID+'/fscc_servicios_'+sub+'/'+itemId; }
+
+function saveServiciosExt(){
+  LS.set('fscc_servicios', serviciosExt);
+  fbSave('fscc_servicios', {contratistas:serviciosExt.contratistas||[]}).catch(()=>{});
+}
+
+async function saveServExtItemDoc(sub, item){
+  if(DEMO_MODE || !window._db) return;
+  try{
+    if(!item || !item.id) return;
+    const clean = JSON.parse(JSON.stringify(item));
+    await window._fsSet(window._fsDoc(_rutaServExtDoc(sub, String(item.id))), clean, {merge:false});
+  }catch(e){console.warn('saveServExtItemDoc error',sub,e);}
+}
+
+async function loadServExtSubFromFirebase(sub){
+  if(DEMO_MODE || !window._db) return [];
+  try{
+    const colRef = window._fsCol(_rutaServExtCol(sub));
+    const snap = await window._fsGetDocs(colRef);
+    if(snap && !snap.empty){
+      const items = [];
+      snap.forEach(d => items.push(d.data()));
+      items.sort((a,b) => (b.id||'').toString().localeCompare((a.id||'').toString()));
+      return items;
+    }
+    return [];
+  }catch(e){console.warn('loadServExtSubFromFirebase error',sub,e);return [];}
+}
+
+async function migrateServExtSubToSubcollections(sub, oldItems){
+  if(DEMO_MODE || !window._db || !oldItems || !oldItems.length) return;
+  let m=0;
+  for(const item of oldItems){
+    try{ await window._fsSet(window._fsDoc(_rutaServExtDoc(sub, String(item.id))), item, {merge:false}); m++; }catch(e){}
+  }
+  console.log('Migración serviciosExt.'+sub+' completada: '+m+'/'+oldItems.length);
+}
+
+function fbWatchServExtSub(sub, assignFn, renderCallback){
+  if(DEMO_MODE || !window._db) return;
+  const colRef = window._fsCol(_rutaServExtCol(sub));
+  const unsub = window._fsSnap(colRef, (snapshot) => {
+    if(_localSaveInProgress) return;
+    const items = [];
+    snapshot.forEach(d => items.push(d.data()));
+    items.sort((a,b) => (b.id||'').toString().localeCompare((a.id||'').toString()));
+    assignFn(items);
+    LS.set('fscc_servicios', serviciosExt);
+    if(renderCallback) renderCallback();
+  });
+  _snapListeners.push(unsub);
+  return unsub;
+}
+
+// ── Estado calculado de un servicio ──
+function estadoServicio(svc){
+  if(!svc.activo || svc.anuladoPor) return 'inactivo';
+  if(!svc.proximaFecha) return 'aldia';
+  const d = diffDays(svc.proximaFecha);
+  if(d < 0) return 'vencido';
+  const umbral = (cfg && cfg.umbralVencServicio) || 15;
+  if(d <= umbral) return 'porvencer';
+  return 'aldia';
+}
+function diffDaysServ(a,b){
+  return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/(1000*60*60*24));
+}
+function diasFrec(f, dias){
+  if(f==='mensual') return 30;
+  if(f==='bimestral') return 60;
+  if(f==='trimestral') return 90;
+  if(f==='semestral') return 180;
+  if(f==='anual') return 365;
+  if(f==='custom' && dias) return parseInt(dias)||30;
+  return 30;
+}
+function labelFrec(f, dias){
+  const map = {mensual:'Mensual',bimestral:'Bimestral',trimestral:'Trimestral',semestral:'Semestral',anual:'Anual'};
+  if(map[f]) return map[f];
+  if(f==='custom') return 'Cada '+(dias||'?')+' días';
+  return f||'—';
+}
+
+// ── Sub-tabs ──
+let _sextActiveTab = 'contratistas';
+function switchServTab(tab, btn){
+  _sextActiveTab = tab;
+  document.querySelectorAll('#view-servicios-ext .haccp-subtab').forEach(el=>el.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else{
+    const id = tab==='contratistas'?'sextTabContratistas':tab==='servicios'?'sextTabServicios':'sextTabVisitas';
+    const el = document.getElementById(id); if(el) el.classList.add('active');
+  }
+  document.getElementById('sextPanelContratistas').style.display = tab==='contratistas'?'':'none';
+  document.getElementById('sextPanelServicios').style.display = tab==='servicios'?'':'none';
+  document.getElementById('sextPanelVisitas').style.display = tab==='visitas'?'':'none';
+  renderServiciosExt();
+}
+
+// ── Render principal ──
+function renderServiciosExt(){
+  if(_sextActiveTab==='contratistas') renderSextContratistas();
+  else if(_sextActiveTab==='servicios') renderSextServicios();
+  else renderSextVisitas();
+}
+
+// ── CONTRATISTAS ──
+function renderSextContratistas(){
+  const el = document.getElementById('sextPanelContratistas');
+  const ctrs = serviciosExt.contratistas || [];
+  const activos = ctrs.filter(c=>c.activo && !c.anuladoPor);
+  const inactivos = ctrs.filter(c=>!c.activo || c.anuladoPor);
+  const canEdit = esAdmin(currentUser);
+  let h = '';
+  if(canEdit){
+    h += '<div style="margin-bottom:12px;"><button class="btn btn-primary" onclick="openContratistaModal()">+ Nuevo contratista</button></div>';
+  }
+  h += '<div class="sext-summary-bar">';
+  h += '<div class="sext-chip sext-ok">✅ '+activos.length+' activos</div>';
+  if(inactivos.length) h += '<div class="sext-chip sext-inactive">'+inactivos.length+' inactivos</div>';
+  h += '</div>';
+  if(!ctrs.length){
+    h += '<div style="padding:24px;text-align:center;font-size:13px;color:var(--text3)">Sin contratistas registrados.</div>';
+    el.innerHTML = h; return;
+  }
+  ctrs.forEach(c=>{
+    const rubro = esc(c.rubro||'');
+    const cls = (!c.activo||c.anuladoPor) ? ' anulado' : '';
+    const docsVenc = (c.documentos||[]).filter(d=>d.fechaVenc && d.fechaVenc < today());
+    const docsPorVencer = (c.documentos||[]).filter(d=>{
+      if(!d.fechaVenc) return false;
+      const umb = (cfg&&cfg.umbralVencServicio)||15;
+      return d.fechaVenc >= today() && diffDaysServ(today(), d.fechaVenc) <= umb;
+    });
+    h += '<div class="sext-card'+cls+'">';
+    h += '<div class="sext-card-hdr">';
+    h += '<div><span class="sext-card-title">'+esc(c.empresa)+'</span>';
+    if(!c.activo||c.anuladoPor) h += ' <span class="sext-estado vencido">Inactivo</span>';
+    h += '</div>';
+    h += '<span style="font-size:11px;background:var(--bg2);padding:2px 8px;border-radius:4px;color:var(--text2);">'+rubro+'</span>';
+    h += '</div>';
+    h += '<div class="sext-card-row">';
+    if(c.contacto) h += '<span>👤 '+esc(c.contacto)+'</span>';
+    if(c.telefono) h += '<span>📞 '+esc(c.telefono)+'</span>';
+    if(c.mail) h += '<span>✉ '+esc(c.mail)+'</span>';
+    if(c.cuit) h += '<span>CUIT: '+esc(c.cuit)+'</span>';
+    h += '</div>';
+    const nDocs = (c.documentos||[]).length;
+    h += '<div class="sext-card-row">';
+    h += '<span>📄 '+nDocs+' doc'+(nDocs!==1?'s':'')+'</span>';
+    if(docsVenc.length) h += ' <span class="sext-estado vencido">'+docsVenc.length+' vencido'+(docsVenc.length>1?'s':'')+'</span>';
+    if(docsPorVencer.length) h += ' <span class="sext-estado porvencer">'+docsPorVencer.length+' por vencer</span>';
+    h += '</div>';
+    if(canEdit && c.activo && !c.anuladoPor){
+      h += '<div class="sext-card-actions">';
+      h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="openContratistaModal(\''+c.id+'\')">✏ Editar</button>';
+      h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="openCtrDocsModal(\''+c.id+'\')">📄 Documentos</button>';
+      h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;color:var(--red);" onclick="openAnularSext(\'contratista\',\''+c.id+'\')">Desactivar</button>';
+      h += '</div>';
+    }
+    if(c.anuladoPor){
+      h += '<div style="font-size:11px;color:var(--text3);margin-top:4px;">Desactivado por '+esc(c.anuladoPor)+' — '+esc(c.anuladoMotivo||'')+'</div>';
+    }
+    h += '</div>';
+  });
+  el.innerHTML = h;
+}
+
+function openContratistaModal(editId){
+  const rubros = (cfg&&cfg.rubrosServicios)||['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];
+  const sel = document.getElementById('sextCtrRubro');
+  sel.innerHTML = '<option value="">Seleccionar...</option>' + rubros.map(r=>'<option value="'+esc(r)+'">'+esc(r)+'</option>').join('');
+  if(editId){
+    const c = serviciosExt.contratistas.find(x=>x.id===editId);
+    if(!c) return;
+    document.getElementById('modalContratistaTitle').textContent = 'Editar contratista';
+    document.getElementById('sextCtrEditId').value = editId;
+    document.getElementById('sextCtrEmpresa').value = c.empresa||'';
+    sel.value = c.rubro||'';
+    document.getElementById('sextCtrContacto').value = c.contacto||'';
+    document.getElementById('sextCtrTel').value = c.telefono||'';
+    document.getElementById('sextCtrMail').value = c.mail||'';
+    document.getElementById('sextCtrCuit').value = c.cuit||'';
+  } else {
+    document.getElementById('modalContratistaTitle').textContent = 'Nuevo contratista';
+    document.getElementById('sextCtrEditId').value = '';
+    document.getElementById('sextCtrEmpresa').value='';
+    sel.value='';
+    document.getElementById('sextCtrContacto').value='';
+    document.getElementById('sextCtrTel').value='';
+    document.getElementById('sextCtrMail').value='';
+    document.getElementById('sextCtrCuit').value='';
+  }
+  document.getElementById('modalContratista').classList.add('open');
+}
+
+function guardarContratista(){
+  const empresa = document.getElementById('sextCtrEmpresa').value.trim();
+  const rubro = document.getElementById('sextCtrRubro').value;
+  if(!empresa){ alert('Ingresá el nombre de la empresa.'); return; }
+  if(!rubro){ alert('Seleccioná el rubro.'); return; }
+  const editId = document.getElementById('sextCtrEditId').value;
+  const datos = {
+    empresa, rubro,
+    contacto: document.getElementById('sextCtrContacto').value.trim(),
+    telefono: document.getElementById('sextCtrTel').value.trim(),
+    mail: document.getElementById('sextCtrMail').value.trim(),
+    cuit: document.getElementById('sextCtrCuit').value.trim()
+  };
+  if(editId){
+    const c = serviciosExt.contratistas.find(x=>x.id===editId);
+    if(!c) return;
+    Object.assign(c, datos);
+    audit('Contratista editado: '+empresa, rubro, 'servicios_ext');
+  } else {
+    const nuevo = Object.assign({
+      id: 'ctr_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+      activo: true, documentos: [],
+      creadoPor: currentUser.nombre, creadoTs: nowISO(),
+      anuladoPor:null, anuladoTs:null, anuladoMotivo:null
+    }, datos);
+    serviciosExt.contratistas.unshift(nuevo);
+    audit('Contratista creado: '+empresa, rubro, 'servicios_ext');
+  }
+  saveServiciosExt();
+  closeModal('modalContratista');
+  renderServiciosExt();
+}
+
+// ── DOCUMENTOS DEL CONTRATISTA ──
+let _sextDocsCtrId = null;
+function openCtrDocsModal(ctrId){
+  _sextDocsCtrId = ctrId;
+  document.getElementById('sextCtrDocsCtrId').value = ctrId;
+  document.getElementById('sextDocTipo').value='';
+  document.getElementById('sextDocEmision').value='';
+  document.getElementById('sextDocVenc').value='';
+  document.getElementById('sextDocEntidad').value='';
+  document.getElementById('sextDocFile').value='';
+  renderCtrDocsListado();
+  document.getElementById('modalCtrDocs').classList.add('open');
+}
+
+function renderCtrDocsListado(){
+  const c = serviciosExt.contratistas.find(x=>x.id===_sextDocsCtrId);
+  const el = document.getElementById('sextCtrDocsListado');
+  if(!c || !c.documentos || !c.documentos.length){
+    el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px;">Sin documentos cargados.</div>';
+    return;
+  }
+  const hoy = today();
+  el.innerHTML = c.documentos.map(d=>{
+    const venc = d.fechaVenc ? (d.fechaVenc < hoy ? '<span class="sext-estado vencido">Vencido</span>' : (diffDaysServ(hoy, d.fechaVenc) <= ((cfg&&cfg.umbralVencServicio)||15) ? '<span class="sext-estado porvencer">Por vencer</span>' : '<span class="sext-estado aldia">Vigente</span>')) : '';
+    const hist = (d.historial||[]).map(hi=>'<div class="sext-hist-line">📅 '+esc(hi.fechaEmision||'')+' → '+esc(hi.fechaVenc||'')+' ('+esc(hi.entidad||'')+') renovado '+fmtDatetime(hi.renovadoTs)+'</div>').join('');
+    return '<div class="sext-doc-item" style="flex-direction:column;align-items:stretch;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;">'
+      +'<strong>'+esc(d.tipo)+'</strong> '+venc
+      +'</div>'
+      +'<div style="font-size:11px;color:var(--text2);margin-top:2px;">Emisión: '+(d.fechaEmision||'—')+' · Vence: '+(d.fechaVenc||'—')+' · '+esc(d.entidad||'')+'</div>'
+      +(d.adjuntoBase64 ? '<div style="margin-top:4px;"><a href="'+d.adjuntoBase64+'" target="_blank" style="font-size:11px;">📎 Ver adjunto</a></div>' : '')
+      +(hist ? '<div style="margin-top:6px;border-top:1px dashed var(--border);padding-top:4px;"><div style="font-size:10px;font-weight:600;color:var(--text3);margin-bottom:2px;">Historial de renovaciones</div>'+hist+'</div>' : '')
+      +'</div>';
+  }).join('');
+}
+
+function guardarDocContratista(){
+  const tipo = document.getElementById('sextDocTipo').value.trim();
+  const venc = document.getElementById('sextDocVenc').value;
+  if(!tipo){ alert('Ingresá el tipo de documento.'); return; }
+  if(!venc){ alert('Ingresá la fecha de vencimiento.'); return; }
+  const c = serviciosExt.contratistas.find(x=>x.id===_sextDocsCtrId);
+  if(!c) return;
+  if(!c.documentos) c.documentos=[];
+  const fileInput = document.getElementById('sextDocFile');
+  const file = fileInput.files[0];
+  const finalize = (base64)=>{
+    if(base64 && base64.length > 1048576){
+      alert('El archivo supera 1MB. Comprimí la imagen o usá un PDF más liviano.');
+      return;
+    }
+    const existIdx = c.documentos.findIndex(d=>d.tipo.toLowerCase()===tipo.toLowerCase());
+    const doc = {
+      id: 'doc_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+      tipo, fechaEmision: document.getElementById('sextDocEmision').value||null,
+      fechaVenc: venc, entidad: document.getElementById('sextDocEntidad').value.trim(),
+      adjuntoBase64: base64||null,
+      cargadoPor: currentUser.nombre, cargadoTs: nowISO(), historial:[]
+    };
+    if(existIdx >= 0){
+      const old = c.documentos[existIdx];
+      if(!old.historial) old.historial=[];
+      old.historial.push({fechaEmision:old.fechaEmision, fechaVenc:old.fechaVenc, entidad:old.entidad, cargadoPor:old.cargadoPor, cargadoTs:old.cargadoTs, renovadoTs:nowISO()});
+      doc.historial = old.historial;
+      c.documentos[existIdx] = doc;
+    } else {
+      c.documentos.push(doc);
+    }
+    audit('Doc contratista: '+tipo+' para '+c.empresa, 'Vence: '+venc, 'servicios_ext');
+    saveServiciosExt();
+    document.getElementById('sextDocTipo').value='';
+    document.getElementById('sextDocEmision').value='';
+    document.getElementById('sextDocVenc').value='';
+    document.getElementById('sextDocEntidad').value='';
+    fileInput.value='';
+    renderCtrDocsListado();
+    renderServiciosExt();
+  };
+  if(file){
+    const reader = new FileReader();
+    reader.onload = e => finalize(e.target.result);
+    reader.readAsDataURL(file);
+  } else { finalize(null); }
+}
+
+// ── SERVICIOS PROGRAMADOS ──
+function renderSextServicios(){
+  const el = document.getElementById('sextPanelServicios');
+  const svcs = (serviciosExt.servicios||[]).filter(s=>!s.anuladoPor);
+  const anulados = (serviciosExt.servicios||[]).filter(s=>!!s.anuladoPor);
+  const canEdit = esAdmin(currentUser);
+  let h = '';
+  if(canEdit){
+    h += '<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">';
+    h += '<button class="btn btn-primary" onclick="openServicioProgModal()">+ Nuevo servicio</button>';
+    h += '<button class="btn btn-ghost" onclick="exportServCSV(\'servicios\')">📥 Exportar CSV</button>';
+    h += '</div>';
+  }
+  // Filtros
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">';
+  h += '<select id="sextFiltroRubro" onchange="renderSextServicios()" style="font-size:12px;padding:4px 8px;"><option value="">Todos los rubros</option>';
+  const rubros = (cfg&&cfg.rubrosServicios)||[];
+  rubros.forEach(r=>h+='<option value="'+esc(r)+'">'+esc(r)+'</option>');
+  h += '</select>';
+  h += '<select id="sextFiltroCtr" onchange="renderSextServicios()" style="font-size:12px;padding:4px 8px;"><option value="">Todos los contratistas</option>';
+  serviciosExt.contratistas.filter(c=>c.activo&&!c.anuladoPor).forEach(c=>h+='<option value="'+c.id+'">'+esc(c.empresa)+'</option>');
+  h += '</select>';
+  h += '<select id="sextFiltroEstado" onchange="renderSextServicios()" style="font-size:12px;padding:4px 8px;"><option value="">Todos los estados</option><option value="aldia">Al día</option><option value="porvencer">Por vencer</option><option value="vencido">Vencido</option></select>';
+  h += '</div>';
+  // Aplicar filtros
+  const fRubro = document.getElementById('sextFiltroRubro')?.value||'';
+  const fCtr = document.getElementById('sextFiltroCtr')?.value||'';
+  const fEst = document.getElementById('sextFiltroEstado')?.value||'';
+  let filtered = svcs;
+  if(fRubro){ const ctrIds = serviciosExt.contratistas.filter(c=>c.rubro===fRubro).map(c=>c.id); filtered = filtered.filter(s=>ctrIds.includes(s.contratistaId)); }
+  if(fCtr) filtered = filtered.filter(s=>s.contratistaId===fCtr);
+  if(fEst) filtered = filtered.filter(s=>estadoServicio(s)===fEst);
+  // Summary
+  const aldia = svcs.filter(s=>estadoServicio(s)==='aldia').length;
+  const porv = svcs.filter(s=>estadoServicio(s)==='porvencer').length;
+  const venc = svcs.filter(s=>estadoServicio(s)==='vencido').length;
+  h += '<div class="sext-summary-bar">';
+  h += '<div class="sext-chip sext-ok">✅ '+aldia+' al día</div>';
+  if(porv) h += '<div class="sext-chip sext-warn">⚠ '+porv+' por vencer</div>';
+  if(venc) h += '<div class="sext-chip sext-expired">❌ '+venc+' vencido'+(venc>1?'s':'')+'</div>';
+  h += '</div>';
+  if(!filtered.length){
+    h += '<div style="padding:24px;text-align:center;font-size:13px;color:var(--text3)">Sin servicios programados.</div>';
+    el.innerHTML = h; return;
+  }
+  filtered.forEach(s=>{
+    const ctr = serviciosExt.contratistas.find(c=>c.id===s.contratistaId);
+    const est = estadoServicio(s);
+    const estLabel = est==='aldia'?'Al día':est==='porvencer'?'Por vencer':'Vencido';
+    h += '<div class="sext-card">';
+    h += '<div class="sext-card-hdr">';
+    h += '<span class="sext-card-title">'+esc(s.descripcion)+'</span>';
+    h += '<span class="sext-estado '+est+'">'+estLabel+'</span>';
+    h += '</div>';
+    h += '<div class="sext-card-row">';
+    h += '<span>🏭 '+(ctr?esc(ctr.empresa):'—')+'</span>';
+    h += '<span>🔄 '+labelFrec(s.frecuencia, s.frecuenciaDias)+'</span>';
+    if(s.sector) h += '<span>📍 '+esc(s.sector)+'</span>';
+    h += '<span>📅 Próxima: '+(s.proximaFecha||'—')+'</span>';
+    h += '</div>';
+    h += '<div class="sext-card-actions">';
+    if(esSupervisorOSuperior(currentUser)){
+      h += '<button class="btn btn-primary" style="font-size:11px;padding:4px 10px;" onclick="openVisitaModal(\''+s.id+'\')">✍ Registrar visita</button>';
+    }
+    if(canEdit){
+      h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="openServicioProgModal(\''+s.id+'\')">✏ Editar</button>';
+      h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;color:var(--red);" onclick="openAnularSext(\'servicio\',\''+s.id+'\')">Anular</button>';
+    }
+    h += '</div></div>';
+  });
+  if(anulados.length){
+    h += '<details style="margin-top:12px;"><summary style="font-size:12px;color:var(--text3);cursor:pointer;">'+anulados.length+' servicio'+(anulados.length>1?'s':'')+' anulado'+(anulados.length>1?'s':'')+'</summary>';
+    anulados.forEach(s=>{
+      const ctr = serviciosExt.contratistas.find(c=>c.id===s.contratistaId);
+      h += '<div class="sext-card anulado"><div class="sext-card-hdr"><span class="sext-card-title">'+esc(s.descripcion)+'</span> <span class="sext-estado vencido">Anulado</span></div>';
+      h += '<div class="sext-card-row"><span>🏭 '+(ctr?esc(ctr.empresa):'—')+'</span></div>';
+      h += '<div style="font-size:11px;color:var(--text3);margin-top:4px;">Anulado por '+esc(s.anuladoPor||'')+' — '+esc(s.anuladoMotivo||'')+'</div></div>';
+    });
+    h += '</details>';
+  }
+  el.innerHTML = h;
+  // Restaurar filtros
+  const r1 = document.getElementById('sextFiltroRubro'); if(r1) r1.value = fRubro;
+  const r2 = document.getElementById('sextFiltroCtr'); if(r2) r2.value = fCtr;
+  const r3 = document.getElementById('sextFiltroEstado'); if(r3) r3.value = fEst;
+}
+
+function openServicioProgModal(editId){
+  const sel = document.getElementById('sextSvcContratista');
+  sel.innerHTML = '<option value="">Seleccionar...</option>' + serviciosExt.contratistas.filter(c=>c.activo&&!c.anuladoPor).map(c=>'<option value="'+c.id+'">'+esc(c.empresa)+' ('+esc(c.rubro||'')+')</option>').join('');
+  const selSec = document.getElementById('sextSvcSector');
+  selSec.innerHTML = '<option value="">General</option>' + ((cfg&&cfg.sectores)||[]).map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('');
+  document.getElementById('sextSvcFrec').onchange = function(){ document.getElementById('sextSvcFrecDiasWrap').style.display = this.value==='custom'?'':'none'; };
+  if(editId){
+    const s = serviciosExt.servicios.find(x=>x.id===editId);
+    if(!s) return;
+    document.getElementById('modalServicioProgTitle').textContent='Editar servicio';
+    document.getElementById('sextSvcEditId').value = editId;
+    sel.value = s.contratistaId||'';
+    document.getElementById('sextSvcDesc').value = s.descripcion||'';
+    document.getElementById('sextSvcFrec').value = s.frecuencia||'mensual';
+    document.getElementById('sextSvcFrecDias').value = s.frecuenciaDias||'';
+    document.getElementById('sextSvcFrecDiasWrap').style.display = s.frecuencia==='custom'?'':'none';
+    selSec.value = s.sector||'';
+    document.getElementById('sextSvcProxFecha').value = s.proximaFecha||'';
+  } else {
+    document.getElementById('modalServicioProgTitle').textContent='Nuevo servicio programado';
+    document.getElementById('sextSvcEditId').value = '';
+    sel.value='';
+    document.getElementById('sextSvcDesc').value='';
+    document.getElementById('sextSvcFrec').value='mensual';
+    document.getElementById('sextSvcFrecDias').value='';
+    document.getElementById('sextSvcFrecDiasWrap').style.display='none';
+    selSec.value='';
+    document.getElementById('sextSvcProxFecha').value='';
+  }
+  document.getElementById('modalServicioProg').classList.add('open');
+}
+
+function guardarServicioProg(){
+  const contratistaId = document.getElementById('sextSvcContratista').value;
+  const desc = document.getElementById('sextSvcDesc').value.trim();
+  const frec = document.getElementById('sextSvcFrec').value;
+  const frecDias = document.getElementById('sextSvcFrecDias').value;
+  const sector = document.getElementById('sextSvcSector').value;
+  const proxFecha = document.getElementById('sextSvcProxFecha').value;
+  if(!contratistaId){ alert('Seleccioná un contratista.'); return; }
+  if(!desc){ alert('Ingresá una descripción del servicio.'); return; }
+  if(!proxFecha){ alert('Ingresá la próxima fecha del servicio.'); return; }
+  const editId = document.getElementById('sextSvcEditId').value;
+  if(editId){
+    const s = serviciosExt.servicios.find(x=>x.id===editId);
+    if(!s) return;
+    s.contratistaId=contratistaId; s.descripcion=desc; s.frecuencia=frec;
+    s.frecuenciaDias = frec==='custom'?(parseInt(frecDias)||30):null;
+    s.sector=sector; s.proximaFecha=proxFecha;
+    audit('Servicio editado: '+desc, '', 'servicios_ext');
+    saveServiciosExt();
+    saveServExtItemDoc('svc', s);
+  } else {
+    const nuevo = {
+      id: 'svc_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+      contratistaId, descripcion:desc, frecuencia:frec,
+      frecuenciaDias: frec==='custom'?(parseInt(frecDias)||30):null,
+      sector, proximaFecha:proxFecha, activo:true,
+      creadoPor:currentUser.nombre, creadoTs:nowISO(),
+      anuladoPor:null, anuladoTs:null, anuladoMotivo:null
+    };
+    serviciosExt.servicios.unshift(nuevo);
+    audit('Servicio creado: '+desc, 'Próx: '+proxFecha, 'servicios_ext');
+    saveServiciosExt();
+    saveServExtItemDoc('svc', nuevo);
+  }
+  closeModal('modalServicioProg');
+  renderServiciosExt();
+}
+
+// ── VISITAS ──
+function renderSextVisitas(){
+  const el = document.getElementById('sextPanelVisitas');
+  const vis = (serviciosExt.visitas||[]).filter(v=>!v.anulado);
+  const anuladas = (serviciosExt.visitas||[]).filter(v=>v.anulado);
+  let h = '';
+  h += '<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">';
+  h += '<button class="btn btn-ghost" onclick="exportServCSV(\'visitas\')">📥 Exportar CSV</button>';
+  h += '<button class="btn btn-ghost" onclick="exportServCSV(\'contratistas\')">📥 Contratistas CSV</button>';
+  h += '</div>';
+  if(!vis.length && !anuladas.length){
+    h += '<div style="padding:24px;text-align:center;font-size:13px;color:var(--text3)">Sin visitas registradas.</div>';
+    el.innerHTML = h; return;
+  }
+  vis.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  vis.forEach(v=>{
+    const svc = serviciosExt.servicios.find(s=>s.id===v.servicioId);
+    const ctr = serviciosExt.contratistas.find(c=>c.id===v.contratistaId);
+    h += '<div class="sext-card">';
+    h += '<div class="sext-card-hdr">';
+    h += '<span class="sext-card-title">'+esc(v.fecha)+' — '+(svc?esc(svc.descripcion):'Servicio')+'</span>';
+    if(v.firmaConformidad) h += '<span class="sext-estado aldia">✅ Firmada</span>';
+    else h += '<span class="sext-estado porvencer">Pendiente firma</span>';
+    h += '</div>';
+    h += '<div class="sext-card-row">';
+    h += '<span>🏭 '+(ctr?esc(ctr.empresa):'—')+'</span>';
+    h += '<span>👷 '+esc(v.quienVino||'')+'</span>';
+    h += '<span>Registró: '+esc(v.registradoPor||'')+'</span>';
+    h += '</div>';
+    h += '<div class="sext-card-actions">';
+    h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;" onclick="verDetalleVisita(\''+v.id+'\')">Ver detalle</button>';
+    if(esAdmin(currentUser)) h += '<button class="btn btn-ghost" style="font-size:11px;padding:4px 10px;color:var(--red);" onclick="openAnularSext(\'visita\',\''+v.id+'\')">Anular</button>';
+    h += '</div></div>';
+  });
+  if(anuladas.length){
+    h += '<details style="margin-top:12px;"><summary style="font-size:12px;color:var(--text3);cursor:pointer;">'+anuladas.length+' visita'+(anuladas.length>1?'s':'')+' anulada'+(anuladas.length>1?'s':'')+'</summary>';
+    anuladas.forEach(v=>{
+      h += '<div class="sext-card anulado"><div class="sext-card-hdr"><span class="sext-card-title">'+esc(v.fecha)+'</span> <span class="sext-estado vencido">Anulada</span></div>';
+      h += '<div style="font-size:11px;color:var(--text3);">Anulado por '+esc(v.anuladoPor||'')+' — '+esc(v.anuladoMotivo||'')+'</div></div>';
+    });
+    h += '</details>';
+  }
+  el.innerHTML = h;
+}
+
+function openVisitaModal(svcId){
+  const svc = serviciosExt.servicios.find(s=>s.id===svcId);
+  if(!svc) return;
+  const ctr = serviciosExt.contratistas.find(c=>c.id===svc.contratistaId);
+  document.getElementById('sextVisEditSvcId').value = svcId;
+  document.getElementById('sextVisFecha').value = today();
+  const selCtr = document.getElementById('sextVisContratista');
+  selCtr.innerHTML = '<option value="'+(ctr?ctr.id:'')+'">'+(ctr?esc(ctr.empresa):'—')+'</option>';
+  document.getElementById('sextVisServicio').value = svc.descripcion||'';
+  document.getElementById('sextVisQuien').value='';
+  document.getElementById('sextVisDesc').value='';
+  document.getElementById('sextVisObs').value='';
+  document.getElementById('sextVisFile').value='';
+  document.getElementById('sextVisPass').value='';
+  document.getElementById('sextVisHallazgo').checked = false;
+  document.getElementById('modalVisitaServ').classList.add('open');
+}
+
+async function guardarVisitaServ(){
+  const svcId = document.getElementById('sextVisEditSvcId').value;
+  const fecha = document.getElementById('sextVisFecha').value;
+  const quien = document.getElementById('sextVisQuien').value.trim();
+  const desc = document.getElementById('sextVisDesc').value.trim();
+  const obs = document.getElementById('sextVisObs').value.trim();
+  const pass = document.getElementById('sextVisPass').value;
+  const hallazgo = document.getElementById('sextVisHallazgo').checked;
+  if(!fecha){ alert('Ingresá la fecha de la visita.'); return; }
+  if(!quien){ alert('Ingresá quién vino.'); return; }
+  if(!desc){ alert('Ingresá la descripción del trabajo.'); return; }
+  if(!pass){ alert('Ingresá tu contraseña para firmar la conformidad.'); return; }
+  const verif = await verificarPasswordActual(pass);
+  if(!verif.ok){ alert(verif.msg || 'Contraseña incorrecta.'); return; }
+  const svc = serviciosExt.servicios.find(s=>s.id===svcId);
+  if(!svc){ alert('Servicio no encontrado.'); return; }
+  const fileInput = document.getElementById('sextVisFile');
+  const file = fileInput.files[0];
+  const finalize = (base64, fileName)=>{
+    if(base64 && base64.length > 1048576){
+      alert('El archivo supera 1MB. Comprimí la imagen o usá un PDF más liviano.');
+      return;
+    }
+    const visita = {
+      id: 'vis_'+Date.now()+'_'+Math.floor(Math.random()*1000),
+      servicioId:svcId, contratistaId:svc.contratistaId, fecha, quienVino:quien,
+      descripcionTrabajo:desc, observaciones:obs,
+      adjuntoBase64:base64||null, adjuntoNombre:fileName||null,
+      registradoPor:currentUser.nombre, registradoTs:nowISO(),
+      firmaConformidad:currentUser.nombre, firmaConformidadUser:currentUser.user, firmaConformidadTs:nowISO(),
+      hallazgo, hallazgoNCId:null,
+      anulado:false, anuladoPor:null, anuladoTs:null, anuladoMotivo:null
+    };
+    serviciosExt.visitas.unshift(visita);
+    // Recalcular próxima fecha del servicio
+    const d = diasFrec(svc.frecuencia, svc.frecuenciaDias);
+    svc.proximaFecha = addDays(fecha, d);
+    audit('Visita registrada: '+svc.descripcion, 'Fecha: '+fecha+', Técnico: '+quien, 'servicios_ext');
+    saveServiciosExt();
+    saveServExtItemDoc('svc', svc);
+    saveServExtItemDoc('vis', visita);
+    closeModal('modalVisitaServ');
+    renderServiciosExt();
+    // Hallazgo → abrir NC precargada
+    if(hallazgo){
+      openNCModal();
+      setTimeout(()=>{
+        const ctr = serviciosExt.contratistas.find(c=>c.id===svc.contratistaId);
+        document.getElementById('ncProducto').value = svc.descripcion||'';
+        document.getElementById('ncMotivo').value = 'Hallazgo en visita de '+(ctr?ctr.empresa:'')+' del '+fecha+'. '+obs;
+      }, 100);
+    }
+  };
+  if(file){
+    const reader = new FileReader();
+    reader.onload = e => finalize(e.target.result, file.name);
+    reader.readAsDataURL(file);
+  } else { finalize(null, null); }
+}
+
+function verDetalleVisita(visId){
+  const v = serviciosExt.visitas.find(x=>x.id===visId);
+  if(!v) return;
+  const svc = serviciosExt.servicios.find(s=>s.id===v.servicioId);
+  const ctr = serviciosExt.contratistas.find(c=>c.id===v.contratistaId);
+  let h = '<div style="font-size:12px;">';
+  h += '<div style="margin-bottom:8px;"><strong>'+(svc?esc(svc.descripcion):'')+'</strong></div>';
+  h += '<div class="sext-card-row"><span>📅 '+esc(v.fecha)+'</span><span>🏭 '+(ctr?esc(ctr.empresa):'—')+'</span></div>';
+  h += '<div class="sext-card-row" style="margin-top:6px;"><span>👷 '+esc(v.quienVino||'')+'</span></div>';
+  h += '<div style="margin-top:8px;"><strong>Trabajo realizado:</strong><br/>'+esc(v.descripcionTrabajo||'')+'</div>';
+  if(v.observaciones) h += '<div style="margin-top:6px;"><strong>Observaciones:</strong><br/>'+esc(v.observaciones)+'</div>';
+  if(v.adjuntoBase64){
+    if(v.adjuntoBase64.startsWith('data:image')){
+      h += '<div style="margin-top:8px;"><img src="'+v.adjuntoBase64+'" style="max-width:100%;max-height:200px;border-radius:4px;" /></div>';
+    } else {
+      h += '<div style="margin-top:8px;"><a href="'+v.adjuntoBase64+'" target="_blank">📎 Ver comprobante'+(v.adjuntoNombre?' ('+esc(v.adjuntoNombre)+')':'')+'</a></div>';
+    }
+  }
+  h += '<div class="sext-firma-box'+(v.firmaConformidad?' sext-firma-ok':'')+'" style="margin-top:10px;">';
+  if(v.firmaConformidad){
+    h += '<div style="font-size:12px;">✅ Conformidad firmada por <strong>'+esc(v.firmaConformidad)+'</strong></div>';
+    h += '<div style="font-size:10px;color:var(--text3);">'+fmtDatetime(v.firmaConformidadTs)+'</div>';
+  } else {
+    h += '<div style="font-size:12px;color:var(--text3);">Sin firma de conformidad</div>';
+  }
+  h += '</div>';
+  if(v.hallazgo) h += '<div style="margin-top:8px;font-size:12px;color:var(--red);">⚠ Se registró hallazgo / No Conformidad'+(v.hallazgoNCId?' ('+esc(v.hallazgoNCId)+')':'')+'</div>';
+  h += '</div>';
+  document.getElementById('sextVisitaDetalleBody').innerHTML = h;
+  document.getElementById('modalVisitaDetalle').classList.add('open');
+}
+
+// ── ANULACIÓN ──
+function openAnularSext(tipo, id){
+  document.getElementById('sextAnularTipo').value = tipo;
+  document.getElementById('sextAnularId').value = id;
+  document.getElementById('sextAnularMotivo').value = '';
+  let info = '';
+  if(tipo==='contratista'){ const c=serviciosExt.contratistas.find(x=>x.id===id); info='Contratista: '+(c?c.empresa:''); }
+  if(tipo==='servicio'){ const s=serviciosExt.servicios.find(x=>x.id===id); info='Servicio: '+(s?s.descripcion:''); }
+  if(tipo==='visita'){ const v=serviciosExt.visitas.find(x=>x.id===id); info='Visita del '+(v?v.fecha:''); }
+  document.getElementById('sextAnularInfo').textContent = info;
+  document.getElementById('modalAnularSext').classList.add('open');
+}
+
+function confirmarAnularSext(){
+  const tipo = document.getElementById('sextAnularTipo').value;
+  const id = document.getElementById('sextAnularId').value;
+  const motivo = document.getElementById('sextAnularMotivo').value.trim();
+  if(!motivo){ alert('Ingresá el motivo de la anulación.'); return; }
+  if(tipo==='contratista'){
+    const c = serviciosExt.contratistas.find(x=>x.id===id);
+    if(c){ c.activo=false; c.anuladoPor=currentUser.nombre; c.anuladoTs=nowISO(); c.anuladoMotivo=motivo; }
+    audit('Contratista desactivado: '+(c?c.empresa:''), motivo, 'servicios_ext');
+  }
+  if(tipo==='servicio'){
+    const s = serviciosExt.servicios.find(x=>x.id===id);
+    if(s){ s.activo=false; s.anuladoPor=currentUser.nombre; s.anuladoTs=nowISO(); s.anuladoMotivo=motivo; }
+    audit('Servicio anulado: '+(s?s.descripcion:''), motivo, 'servicios_ext');
+    if(s) saveServExtItemDoc('svc', s);
+  }
+  if(tipo==='visita'){
+    const v = serviciosExt.visitas.find(x=>x.id===id);
+    if(v){ v.anulado=true; v.anuladoPor=currentUser.nombre; v.anuladoTs=nowISO(); v.anuladoMotivo=motivo; }
+    audit('Visita anulada: '+(v?v.fecha:''), motivo, 'servicios_ext');
+    if(v) saveServExtItemDoc('vis', v);
+  }
+  saveServiciosExt();
+  closeModal('modalAnularSext');
+  renderServiciosExt();
+}
+
+// ── EXPORT CSV ──
+function exportServCSV(tipo){
+  let csv='', filename='';
+  if(tipo==='contratistas'){
+    csv = 'Empresa,Rubro,Contacto,Teléfono,Mail,CUIT,Activo\n';
+    serviciosExt.contratistas.forEach(c=>{
+      csv += [c.empresa,c.rubro,c.contacto,c.telefono,c.mail,c.cuit,c.activo?'Sí':'No'].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')+'\n';
+    });
+    filename='contratistas_'+today()+'.csv';
+  } else if(tipo==='servicios'){
+    csv = 'Descripción,Contratista,Frecuencia,Sector,Próxima fecha,Estado\n';
+    serviciosExt.servicios.forEach(s=>{
+      const ctr = serviciosExt.contratistas.find(c=>c.id===s.contratistaId);
+      const est = estadoServicio(s);
+      csv += [s.descripcion,ctr?ctr.empresa:'',labelFrec(s.frecuencia,s.frecuenciaDias),s.sector,s.proximaFecha,est].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')+'\n';
+    });
+    filename='servicios_'+today()+'.csv';
+  } else {
+    csv = 'Fecha,Contratista,Servicio,Técnico,Trabajo,Observaciones,Firma,Anulada\n';
+    serviciosExt.visitas.forEach(v=>{
+      const svc = serviciosExt.servicios.find(s=>s.id===v.servicioId);
+      const ctr = serviciosExt.contratistas.find(c=>c.id===v.contratistaId);
+      csv += [v.fecha,ctr?ctr.empresa:'',svc?svc.descripcion:'',v.quienVino,v.descripcionTrabajo,v.observaciones,v.firmaConformidad||'',v.anulado?'Sí':'No'].map(val=>'"'+(val||'').replace(/"/g,'""')+'"').join(',')+'\n';
+    });
+    filename='visitas_'+today()+'.csv';
+  }
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
 function switchView(v,btn){
   if((v==='config'||v==='auditoria'||v==='stock') && !esAdminEstricto(currentUser)){
     alert('Esta sección es exclusiva del Administrador. Si necesitás un cambio acá, pedíselo directamente al Admin.');
@@ -12938,6 +13941,7 @@ function switchView(v,btn){
   if(v==='rondas'){renderRondas();}
   if(v==='capacitaciones'){renderCapacitaciones();if(document.getElementById('capPanelCert')&&document.getElementById('capPanelCert').style.display!=='none')renderLegajoCerts();}
   if(v==='stock'){renderStActive();}
+  if(v==='servicios-ext'){renderServiciosExt();}
 }
 
 function switchViewById(v){
@@ -12984,6 +13988,8 @@ function renderAll(){
     // Re-render legajo de certs si está visible
     const certPanel=document.getElementById('capPanelCert');
     if(certPanel && certPanel.style.display!=='none') renderLegajoCerts();
+    const vServ=document.getElementById('view-servicios-ext');
+    if(vServ && vServ.classList.contains('active')) renderServiciosExt();
   }
 }
 
