@@ -2621,8 +2621,33 @@ if('serviceWorker' in navigator){
   </div>
 </div>
 
+<!-- Modal Reporte Servicios Externos -->
+<div class="modal-bg" id="modalReporteServ" onclick="handleModalClick(event,'modalReporteServ')">
+  <div class="modal-box" style="max-width:440px;">
+    <button class="modal-close" onclick="closeModal('modalReporteServ')">✕</button>
+    <div class="modal-title">📊 Reporte de cumplimiento — Servicios Externos</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;">Generá un informe de cumplimiento de servicios programados para un período.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="btn btn-ghost btn-sm" onclick="setRepServRango('hoy')">Hoy</button>
+      <button class="btn btn-ghost btn-sm" onclick="setRepServRango('semana')">Esta semana</button>
+      <button class="btn btn-ghost btn-sm" onclick="setRepServRango('mes')">Este mes</button>
+      <button class="btn btn-ghost btn-sm" onclick="setRepServRango('trimestre')">Trimestre</button>
+      <button class="btn btn-ghost btn-sm" onclick="setRepServRango('anio')">Este año</button>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:12px;">
+      <label class="fl" style="flex:1;margin:0;">Desde<input type="date" id="repServDesde" /></label>
+      <label class="fl" style="flex:1;margin:0;">Hasta<input type="date" id="repServHasta" /></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modalReporteServ')">Cancelar</button>
+      <button class="btn btn-outline" onclick="generarReporteServicios('print')">🖨 Imprimir / PDF</button>
+      <button class="btn btn-primary" onclick="generarReporteServicios('download')">⬇ Descargar</button>
+    </div>
+  </div>
+</div>
+
 </main>
-<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v43</footer>
+<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v44</footer>
 </div><!-- /app-wrap -->
 
 <!-- ══ MODAL FOTO ══ -->
@@ -7533,6 +7558,8 @@ function getDateRange(f){
   if(f==='hoy')return{from:h,to:h};
   if(f==='semana'){const d=new Date(h+'T00:00:00');d.setDate(d.getDate()-d.getDay());return{from:d.toISOString().split('T')[0],to:h};}
   if(f==='mes')return{from:h.slice(0,7)+'-01',to:h};
+  if(f==='trimestre'){const d=new Date(h+'T00:00:00');d.setMonth(d.getMonth()-2,1);return{from:d.toISOString().split('T')[0],to:h};}
+  if(f==='anio')return{from:h.slice(0,4)+'-01-01',to:h};
   return null;
 }
 
@@ -13546,7 +13573,10 @@ function renderSextServicios(){
     h += '<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">';
     h += '<button class="btn btn-primary" onclick="openServicioProgModal()">+ Nuevo servicio</button>';
     h += '<button class="btn btn-ghost" onclick="exportServCSV(\'servicios\')">📥 Exportar CSV</button>';
+    h += '<button class="btn btn-ghost" onclick="openReporteServModal()">📊 Reporte</button>';
     h += '</div>';
+  } else if(esSupervisorOSuperior(currentUser)){
+    h += '<div style="margin-bottom:12px;"><button class="btn btn-ghost" onclick="openReporteServModal()">📊 Reporte</button></div>';
   }
   // Filtros
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">';
@@ -13918,6 +13948,154 @@ function exportServCSV(tipo){
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   a.click();
+}
+
+// ── Reporte de cumplimiento de Servicios Externos ──
+function openReporteServModal(){
+  const t = today();
+  const m = new Date(); m.setDate(1);
+  document.getElementById('repServDesde').value = m.toISOString().slice(0,10);
+  document.getElementById('repServHasta').value = t;
+  document.getElementById('modalReporteServ').classList.add('open');
+}
+function setRepServRango(tipo){
+  const r = getDateRange(tipo);
+  if(!r) return;
+  document.getElementById('repServDesde').value = r.from;
+  document.getElementById('repServHasta').value = r.to;
+}
+function buildReporteServiciosHTML(desde, hasta){
+  const now = new Date();
+  const ts = now.toLocaleDateString('es-AR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' — '+now.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const periodoLabel = desde===hasta ? fmtDate(desde) : fmtDate(desde)+' — '+fmtDate(hasta);
+
+  const svcsActivos = (serviciosExt.servicios||[]).filter(s=>!s.anuladoPor && s.activo);
+  const aldia = svcsActivos.filter(s=>estadoServicio(s)==='aldia').length;
+  const porv = svcsActivos.filter(s=>estadoServicio(s)==='porvencer').length;
+  const venc = svcsActivos.filter(s=>estadoServicio(s)==='vencido').length;
+  const totalSvc = svcsActivos.length;
+  const pctCumpl = totalSvc ? Math.round(aldia/totalSvc*100) : 0;
+
+  const visitasPeriodo = (serviciosExt.visitas||[]).filter(v=>!v.anulado && v.fecha>=desde && v.fecha<=hasta);
+  const visitasFirmadas = visitasPeriodo.filter(v=>!!v.firmaConformidad).length;
+  const visitasConHallazgo = visitasPeriodo.filter(v=>!!v.hallazgo).length;
+
+  const ctrsActivos = (serviciosExt.contratistas||[]).filter(c=>c.activo && !c.anuladoPor);
+
+  // Tabla de servicios
+  const svcRows = svcsActivos.map(s=>{
+    const ctr = serviciosExt.contratistas.find(c=>c.id===s.contratistaId);
+    const est = estadoServicio(s);
+    const ec = est==='aldia'?'#1a7a4a':est==='porvencer'?'#a05c10':'#b02020';
+    const eb = est==='aldia'?'#e6f4ed':est==='porvencer'?'#fdf0e0':'#fde8e8';
+    const lbl = est==='aldia'?'Al día':est==='porvencer'?'Por vencer':'Vencido';
+    const visitasSvc = visitasPeriodo.filter(v=>v.servicioId===s.id).length;
+    return `<tr>
+      <td>${esc(s.descripcion)}</td><td>${ctr?esc(ctr.empresa):'—'}</td><td>${labelFrec(s.frecuencia,s.frecuenciaDias)}</td>
+      <td>${esc(s.sector||'—')}</td><td>${s.proximaFecha?fmtDate(s.proximaFecha):'—'}</td>
+      <td><span style="background:${eb};color:${ec};padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600">${lbl}</span></td>
+      <td style="text-align:center;">${visitasSvc}</td></tr>`;
+  }).join('');
+
+  // Tabla de visitas del período
+  const visRows = visitasPeriodo.map(v=>{
+    const svc = serviciosExt.servicios.find(s=>s.id===v.servicioId);
+    const ctr = serviciosExt.contratistas.find(c=>c.id===v.contratistaId);
+    const firmada = v.firmaConformidad ? '✅ Sí' : '—';
+    const hall = v.hallazgo ? '⚠ Sí' : '—';
+    return `<tr>
+      <td>${fmtDate(v.fecha)}</td><td>${ctr?esc(ctr.empresa):'—'}</td><td>${svc?esc(svc.descripcion):'—'}</td>
+      <td>${esc(v.quienVino||'—')}</td><td>${esc(v.descripcionTrabajo||'—')}</td>
+      <td style="text-align:center;">${firmada}</td><td style="text-align:center;">${hall}</td></tr>`;
+  }).join('');
+
+  // Tabla de contratistas con documentación
+  const ctrRows = ctrsActivos.map(c=>{
+    const docs = c.documentos||[];
+    const docsVencidos = docs.filter(d=>d.vencimiento && d.vencimiento < today()).length;
+    const docsPorVencer = docs.filter(d=>{
+      if(!d.vencimiento) return false;
+      const dd = diffDays(d.vencimiento);
+      return dd >= 0 && dd <= 30;
+    }).length;
+    const ec = docsVencidos?'#b02020':docsPorVencer?'#a05c10':'#1a7a4a';
+    const eb = docsVencidos?'#fde8e8':docsPorVencer?'#fdf0e0':'#e6f4ed';
+    const lbl = docsVencidos?docsVencidos+' vencido(s)':docsPorVencer?docsPorVencer+' por vencer':'Todo vigente';
+    return `<tr>
+      <td>${esc(c.empresa)}</td><td>${esc(c.rubro||'—')}</td><td>${esc(c.contacto||'—')}</td>
+      <td style="text-align:center;">${docs.length}</td>
+      <td><span style="background:${eb};color:${ec};padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600">${lbl}</span></td></tr>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><title>Reporte Servicios Ext. ${periodoLabel}</title>
+<style>body{font-family:'Segoe UI',sans-serif;margin:0;background:#f5f4f0;}
+.cover{background:#1a2744;color:#fff;padding:1.5rem 2rem;border-bottom:3px solid #c4922a;}
+.cover h1{font-size:16px;font-weight:600;margin:0 0 2px;}.cover .sub{font-size:11px;color:rgba(255,255,255,.5);}
+.cover .meta{font-size:12px;color:rgba(255,255,255,.65);margin-top:8px;}
+.metrics{display:flex;gap:10px;padding:1rem 2rem;background:#ebebE6;flex-wrap:wrap;}
+.m{background:#fff;border-radius:6px;padding:10px 14px;min-width:90px;}
+.ml{font-size:10px;color:#9a9995;text-transform:uppercase;margin-bottom:3px;}
+.mv{font-size:20px;font-weight:600;}.ok{color:#1a7a4a}.warn{color:#a05c10}.danger{color:#b02020}
+.content{padding:1rem 2rem;}
+.sec-title{font-size:12px;font-weight:700;color:#1a2744;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;border-bottom:2px solid #c4922a;padding-bottom:4px;}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+thead th{background:#1a2744;color:#fff;padding:8px 10px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;}
+tbody tr{border-bottom:1px solid #e4e3dd;}tbody td{padding:7px 10px;vertical-align:middle;}
+.empty-msg{text-align:center;padding:16px;color:#9a9995;font-size:12px;background:#fff;border-radius:8px;}
+.footer{text-align:center;font-size:10px;color:#9a9995;padding:1rem;}
+@media print{body{background:#fff;}.cover,thead{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>
+<div class="cover"><div class="sub">${esc(nombreInstitucionActual())} — Food Service Control Center</div>
+<h1>REPORTE DE CUMPLIMIENTO — SERVICIOS EXTERNOS</h1>
+<div class="meta">📅 Período: ${periodoLabel} &nbsp;&nbsp;|&nbsp;&nbsp; Generado el ${ts.toUpperCase()}</div></div>
+<div class="metrics">
+  <div class="m"><div class="ml">Servicios activos</div><div class="mv">${totalSvc}</div></div>
+  <div class="m"><div class="ml">Al día</div><div class="mv ok">${aldia}</div></div>
+  <div class="m"><div class="ml">Por vencer</div><div class="mv warn">${porv}</div></div>
+  <div class="m"><div class="ml">Vencidos</div><div class="mv danger">${venc}</div></div>
+  <div class="m"><div class="ml">Cumplimiento</div><div class="mv ${pctCumpl>=80?'ok':pctCumpl>=50?'warn':'danger'}">${pctCumpl}%</div></div>
+  <div class="m"><div class="ml">Visitas en período</div><div class="mv">${visitasPeriodo.length}</div></div>
+  <div class="m"><div class="ml">Con firma</div><div class="mv ok">${visitasFirmadas}</div></div>
+  <div class="m"><div class="ml">Con hallazgo</div><div class="mv ${visitasConHallazgo?'danger':'ok'}">${visitasConHallazgo}</div></div>
+</div>
+<div class="content">
+  <div class="sec-title">Estado de servicios programados</div>
+  ${svcRows?`<table>
+    <thead><tr><th>Servicio</th><th>Contratista</th><th>Frecuencia</th><th>Sector</th><th>Próxima fecha</th><th>Estado</th><th>Visitas</th></tr></thead>
+    <tbody>${svcRows}</tbody>
+  </table>`:'<div class="empty-msg">Sin servicios programados activos</div>'}
+
+  <div class="sec-title">Visitas realizadas en el período</div>
+  ${visRows?`<table>
+    <thead><tr><th>Fecha</th><th>Contratista</th><th>Servicio</th><th>Técnico</th><th>Trabajo realizado</th><th>Firma</th><th>Hallazgo</th></tr></thead>
+    <tbody>${visRows}</tbody>
+  </table>`:'<div class="empty-msg">Sin visitas registradas en el período</div>'}
+
+  <div class="sec-title">Contratistas y documentación</div>
+  ${ctrRows?`<table>
+    <thead><tr><th>Empresa</th><th>Rubro</th><th>Contacto</th><th>Docs</th><th>Estado docs.</th></tr></thead>
+    <tbody>${ctrRows}</tbody>
+  </table>`:'<div class="empty-msg">Sin contratistas activos</div>'}
+</div>
+<div class="footer">FSCC · ${esc(nombreInstitucionActual())} · Generado el ${ts}</div></body></html>`;
+  return {html, now};
+}
+function generarReporteServicios(modo){
+  const desde = document.getElementById('repServDesde').value;
+  const hasta = document.getElementById('repServHasta').value;
+  if(!desde || !hasta){alert('Seleccioná el rango de fechas.');return;}
+  if(desde > hasta){alert('La fecha "Desde" no puede ser posterior a "Hasta".');return;}
+  const {html, now} = buildReporteServiciosHTML(desde, hasta);
+  if(modo==='print'){
+    const w = window.open('','_blank');
+    if(!w){alert('El navegador bloqueó la ventana. Habilitá pop-ups.');return;}
+    w.document.open();w.document.write(html);w.document.close();
+    w.onload=()=>{w.focus();w.print();};
+    audit('Reporte servicios ext. impreso',desde+' a '+hasta,'servicios_ext');
+  } else {
+    dlBlob(html,'text/html','Reporte_ServiciosExt_'+now.toISOString().replace(/[:.]/g,'-').slice(0,19)+'.html');
+    audit('Reporte servicios ext. descargado',desde+' a '+hasta,'servicios_ext');
+  }
+  closeModal('modalReporteServ');
 }
 
 function switchView(v,btn){
