@@ -2479,33 +2479,61 @@ if('serviceWorker' in navigator){
 
 <!-- ══ MODAL: CONTRATISTA ══ -->
 <div class="modal-bg" id="modalContratista" onclick="handleModalClick(event,'modalContratista')">
-  <div class="modal-box xl" style="max-width:520px;">
+  <div class="modal-box" style="max-width:520px;">
     <button class="modal-close" onclick="closeModal('modalContratista')">✕</button>
-    <div class="modal-title" id="modalContratistaTitle">Nuevo contratista</div>
+    <div class="modal-title" id="modalContratistaTitle" style="margin-bottom:14px;">🏗 Nuevo contratista</div>
     <input type="hidden" id="sextCtrEditId" value="" />
-    <label class="fl">Empresa *<input id="sextCtrEmpresa" /></label>
-    <label class="fl">Rubro *
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Empresa *</label>
+      <input type="text" id="sextCtrEmpresa" placeholder="Razón social del contratista" />
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Rubro *</label>
       <select id="sextCtrRubro"><option value="">Seleccionar...</option></select>
-    </label>
-    <label class="fl">Domicilio<input id="sextCtrDomicilio" placeholder="Dirección del contratista" /></label>
-    <label class="fl">Contacto<input id="sextCtrContacto" /></label>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <label class="fl">Teléfono<input id="sextCtrTel" /></label>
-      <label class="fl">Mail<input id="sextCtrMail" type="email" /></label>
     </div>
-    <label class="fl">CUIT<input id="sextCtrCuit" placeholder="30-12345678-9" /></label>
-    <label class="fl">Responsable técnico<input id="sextCtrResponsable" placeholder="Nombre del responsable técnico" /></label>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <label class="fl">Nro. habilitación<input id="sextCtrHabilitacion" placeholder="RNE, RNPA, etc." /></label>
-      <label class="fl">Vto. habilitación<input id="sextCtrHabVenc" type="date" /></label>
-    </div>
-    <div id="sextCtrDocsObligInfo" style="display:none;font-size:11px;color:var(--text2);background:var(--bg2);padding:8px 10px;border-radius:6px;margin-top:4px;">
+    <div id="sextCtrDocsObligInfo" style="display:none;font-size:11px;color:var(--text2);background:var(--bg2);padding:8px 10px;border-radius:6px;margin-bottom:10px;">
       <strong>📋 Documentos obligatorios para este rubro:</strong>
       <div id="sextCtrDocsObligLista" style="margin-top:4px;"></div>
     </div>
-    <div class="modal-actions">
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Domicilio</label>
+      <input type="text" id="sextCtrDomicilio" placeholder="Dirección del contratista" />
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Contacto</label>
+      <input type="text" id="sextCtrContacto" placeholder="Nombre de contacto" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="fg">
+        <label>Teléfono</label>
+        <input type="text" id="sextCtrTel" />
+      </div>
+      <div class="fg">
+        <label>Mail</label>
+        <input type="email" id="sextCtrMail" />
+      </div>
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>CUIT</label>
+      <input type="text" id="sextCtrCuit" placeholder="30-12345678-9" />
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Responsable técnico</label>
+      <input type="text" id="sextCtrResponsable" placeholder="Nombre del responsable técnico" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="fg">
+        <label>Habilitación (RNE / RNPA)</label>
+        <input type="text" id="sextCtrHabilitacion" placeholder="Nro. de habilitación" />
+      </div>
+      <div class="fg">
+        <label>Vencimiento de la habilitación</label>
+        <input type="date" id="sextCtrHabVenc" />
+      </div>
+    </div>
+    <div class="form-actions">
       <button class="btn btn-ghost" onclick="closeModal('modalContratista')">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarContratista()">Guardar</button>
+      <button class="btn btn-primary" onclick="guardarContratista()">Guardar contratista</button>
     </div>
   </div>
 </div>
@@ -2537,81 +2565,124 @@ if('serviceWorker' in navigator){
 
 <!-- ══ MODAL: SERVICIO PROGRAMADO ══ -->
 <div class="modal-bg" id="modalServicioProg" onclick="handleModalClick(event,'modalServicioProg')">
-  <div class="modal-box xl" style="max-width:520px;">
+  <div class="modal-box" style="max-width:520px;">
     <button class="modal-close" onclick="closeModal('modalServicioProg')">✕</button>
-    <div class="modal-title" id="modalServicioProgTitle">Nuevo servicio programado</div>
+    <div class="modal-title" id="modalServicioProgTitle" style="margin-bottom:14px;">📋 Nuevo servicio programado</div>
     <input type="hidden" id="sextSvcEditId" value="" />
-    <label class="fl">Contratista *
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Contratista *</label>
       <select id="sextSvcContratista"><option value="">Seleccionar...</option></select>
-    </label>
-    <label class="fl">Descripción *<input id="sextSvcDesc" placeholder="Limpieza de campanas, control de ascensores..." /></label>
-    <label class="fl">Frecuencia *
-      <select id="sextSvcFrec">
-        <option value="semanal">Semanal</option>
-        <option value="quincenal">Quincenal</option>
-        <option value="mensual">Mensual</option>
-        <option value="bimestral">Bimestral</option>
-        <option value="trimestral">Trimestral</option>
-        <option value="semestral">Semestral</option>
-        <option value="anual">Anual</option>
-        <option value="custom">Cada N días</option>
-      </select>
-    </label>
-    <label class="fl" id="sextSvcFrecDiasWrap" style="display:none;">Cada cuántos días<input id="sextSvcFrecDias" type="number" min="1" /></label>
-    <label class="fl">Sector / Área
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Descripción del servicio *</label>
+      <input type="text" id="sextSvcDesc" placeholder="Limpieza de campanas, control de ascensores..." />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="fg">
+        <label>Frecuencia *</label>
+        <select id="sextSvcFrec">
+          <option value="semanal">Semanal</option>
+          <option value="quincenal">Quincenal</option>
+          <option value="mensual">Mensual</option>
+          <option value="bimestral">Bimestral</option>
+          <option value="trimestral">Trimestral</option>
+          <option value="semestral">Semestral</option>
+          <option value="anual">Anual</option>
+          <option value="custom">Cada N días</option>
+        </select>
+      </div>
+      <div class="fg" id="sextSvcFrecDiasWrap" style="display:none;">
+        <label>Cada cuántos días</label>
+        <input type="number" id="sextSvcFrecDias" min="1" />
+      </div>
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Sector / Área</label>
       <select id="sextSvcSector"><option value="">General</option></select>
-    </label>
-    <label class="fl">Próxima fecha *<input id="sextSvcProxFecha" type="date" /></label>
-    <div class="modal-actions">
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Próxima fecha *</label>
+      <input type="date" id="sextSvcProxFecha" />
+    </div>
+    <div class="form-actions">
       <button class="btn btn-ghost" onclick="closeModal('modalServicioProg')">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarServicioProg()">Guardar</button>
+      <button class="btn btn-primary" onclick="guardarServicioProg()">Guardar servicio</button>
     </div>
   </div>
 </div>
 
 <!-- ══ MODAL: REGISTRAR VISITA ══ -->
 <div class="modal-bg" id="modalVisitaServ" onclick="handleModalClick(event,'modalVisitaServ')">
-  <div class="modal-box xl" style="max-width:580px;">
+  <div class="modal-box" style="max-width:560px;">
     <button class="modal-close" onclick="closeModal('modalVisitaServ')">✕</button>
-    <div class="modal-title">✍ Registrar visita</div>
+    <div class="modal-title" style="margin-bottom:14px;">✍ Registrar visita</div>
     <input type="hidden" id="sextVisEditSvcId" value="" />
-    <label class="fl">Fecha *<input id="sextVisFecha" type="date" /></label>
-    <label class="fl">Contratista
-      <select id="sextVisContratista" disabled><option value="">—</option></select>
-    </label>
-    <label class="fl">Servicio
-      <input id="sextVisServicio" readonly style="background:var(--bg2);" />
-    </label>
-    <label class="fl">Quién vino (nombre del técnico) *<input id="sextVisQuien" /></label>
-    <label class="fl">Descripción del trabajo *<textarea id="sextVisDesc" rows="3"></textarea></label>
-    <label class="fl">Nro. de remito<input id="sextVisRemito" placeholder="Número de remito (si aplica)" /></label>
-    <div id="sextVisProductosBox" style="margin-top:4px;">
-      <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Productos / cantidades entregados</div>
-      <div id="sextVisProductosLista"></div>
-      <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:6px;align-items:end;">
-        <label class="fl" style="margin:0;">Producto<input id="sextVisProdNombre" style="font-size:12px;" /></label>
-        <label class="fl" style="margin:0;">Cantidad<input id="sextVisProdCant" style="font-size:12px;" placeholder="Ej: 10 bolsas" /></label>
-        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;margin-bottom:2px;" onclick="agregarProductoVisita()">+</button>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Fecha *</label>
+      <input type="date" id="sextVisFecha" />
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="fg">
+        <label>Contratista</label>
+        <select id="sextVisContratista" disabled><option value="">—</option></select>
+      </div>
+      <div class="fg">
+        <label>Servicio</label>
+        <input type="text" id="sextVisServicio" readonly style="background:var(--bg2);" />
       </div>
     </div>
-    <label class="fl">Observaciones<textarea id="sextVisObs" rows="2"></textarea></label>
-    <label class="fl">Adjunto — comprobante / remito (máx 1MB)
-      <input type="file" id="sextVisFile" accept="image/*,.pdf" style="font-size:12px;" />
-    </label>
-    <label class="fl">Adjunto — certificado del servicio (máx 1MB)
-      <input type="file" id="sextVisCertFile" accept="image/*,.pdf" style="font-size:12px;" />
-    </label>
-    <div class="sext-firma-box">
-      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Firma de conformidad</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Ingresá tu contraseña para firmar la conformidad del servicio</div>
-      <input id="sextVisPass" type="password" placeholder="Contraseña" style="width:100%;margin-bottom:4px;" />
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Quién vino (técnico) *</label>
+      <input type="text" id="sextVisQuien" placeholder="Nombre del técnico que realizó el trabajo" />
     </div>
-    <div style="margin-top:10px;">
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Descripción del trabajo *</label>
+      <textarea id="sextVisDesc" rows="3" placeholder="Detallá el trabajo realizado"></textarea>
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Nro. de remito</label>
+      <input type="text" id="sextVisRemito" placeholder="Número de remito (si aplica)" />
+    </div>
+    <div style="margin-bottom:10px;padding:10px;background:var(--bg2);border-radius:var(--r);">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-bottom:6px;">Productos / cantidades entregados</div>
+      <div id="sextVisProductosLista"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:end;">
+        <div class="fg">
+          <label>Producto</label>
+          <input type="text" id="sextVisProdNombre" />
+        </div>
+        <div class="fg">
+          <label>Cantidad</label>
+          <input type="text" id="sextVisProdCant" placeholder="Ej: 10 bolsas" />
+        </div>
+        <button class="btn btn-ghost" style="font-size:12px;padding:7px 12px;margin-bottom:1px;" onclick="agregarProductoVisita()">+ Agregar</button>
+      </div>
+    </div>
+    <div class="fg" style="margin-bottom:10px;">
+      <label>Observaciones</label>
+      <textarea id="sextVisObs" rows="2"></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="fg">
+        <label>Comprobante / remito (máx 1MB)</label>
+        <input type="file" id="sextVisFile" accept="image/*,.pdf" style="font-size:12px;" />
+      </div>
+      <div class="fg">
+        <label>Certificado del servicio (máx 1MB)</label>
+        <input type="file" id="sextVisCertFile" accept="image/*,.pdf" style="font-size:12px;" />
+      </div>
+    </div>
+    <div class="sext-firma-box" style="margin-bottom:10px;">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-bottom:6px;">Firma de conformidad</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Ingresá tu contraseña para firmar la conformidad del servicio</div>
+      <input id="sextVisPass" type="password" placeholder="Contraseña" style="width:100%;" />
+    </div>
+    <div style="margin-bottom:10px;">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
         <input type="checkbox" id="sextVisHallazgo" /> Se detectó un hallazgo / No Conformidad
       </label>
     </div>
-    <div class="modal-actions">
+    <div class="form-actions">
       <button class="btn btn-ghost" onclick="closeModal('modalVisitaServ')">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarVisitaServ()">Registrar visita</button>
     </div>
