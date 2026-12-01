@@ -2487,12 +2487,22 @@ if('serviceWorker' in navigator){
     <label class="fl">Rubro *
       <select id="sextCtrRubro"><option value="">Seleccionar...</option></select>
     </label>
+    <label class="fl">Domicilio<input id="sextCtrDomicilio" placeholder="Dirección del contratista" /></label>
     <label class="fl">Contacto<input id="sextCtrContacto" /></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <label class="fl">Teléfono<input id="sextCtrTel" /></label>
       <label class="fl">Mail<input id="sextCtrMail" type="email" /></label>
     </div>
     <label class="fl">CUIT<input id="sextCtrCuit" placeholder="30-12345678-9" /></label>
+    <label class="fl">Responsable técnico<input id="sextCtrResponsable" placeholder="Nombre del responsable técnico" /></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label class="fl">Nro. habilitación<input id="sextCtrHabilitacion" placeholder="RNE, RNPA, etc." /></label>
+      <label class="fl">Vto. habilitación<input id="sextCtrHabVenc" type="date" /></label>
+    </div>
+    <div id="sextCtrDocsObligInfo" style="display:none;font-size:11px;color:var(--text2);background:var(--bg2);padding:8px 10px;border-radius:6px;margin-top:4px;">
+      <strong>📋 Documentos obligatorios para este rubro:</strong>
+      <div id="sextCtrDocsObligLista" style="margin-top:4px;"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('modalContratista')">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarContratista()">Guardar</button>
@@ -2537,6 +2547,8 @@ if('serviceWorker' in navigator){
     <label class="fl">Descripción *<input id="sextSvcDesc" placeholder="Limpieza de campanas, control de ascensores..." /></label>
     <label class="fl">Frecuencia *
       <select id="sextSvcFrec">
+        <option value="semanal">Semanal</option>
+        <option value="quincenal">Quincenal</option>
         <option value="mensual">Mensual</option>
         <option value="bimestral">Bimestral</option>
         <option value="trimestral">Trimestral</option>
@@ -2572,9 +2584,22 @@ if('serviceWorker' in navigator){
     </label>
     <label class="fl">Quién vino (nombre del técnico) *<input id="sextVisQuien" /></label>
     <label class="fl">Descripción del trabajo *<textarea id="sextVisDesc" rows="3"></textarea></label>
+    <label class="fl">Nro. de remito<input id="sextVisRemito" placeholder="Número de remito (si aplica)" /></label>
+    <div id="sextVisProductosBox" style="margin-top:4px;">
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Productos / cantidades entregados</div>
+      <div id="sextVisProductosLista"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:6px;align-items:end;">
+        <label class="fl" style="margin:0;">Producto<input id="sextVisProdNombre" style="font-size:12px;" /></label>
+        <label class="fl" style="margin:0;">Cantidad<input id="sextVisProdCant" style="font-size:12px;" placeholder="Ej: 10 bolsas" /></label>
+        <button class="btn btn-ghost" style="font-size:11px;padding:6px 10px;margin-bottom:2px;" onclick="agregarProductoVisita()">+</button>
+      </div>
+    </div>
     <label class="fl">Observaciones<textarea id="sextVisObs" rows="2"></textarea></label>
-    <label class="fl">Adjunto — comprobante (máx 1MB)
+    <label class="fl">Adjunto — comprobante / remito (máx 1MB)
       <input type="file" id="sextVisFile" accept="image/*,.pdf" style="font-size:12px;" />
+    </label>
+    <label class="fl">Adjunto — certificado del servicio (máx 1MB)
+      <input type="file" id="sextVisCertFile" accept="image/*,.pdf" style="font-size:12px;" />
     </label>
     <div class="sext-firma-box">
       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">Firma de conformidad</div>
@@ -2647,7 +2672,7 @@ if('serviceWorker' in navigator){
 </div>
 
 </main>
-<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v44</footer>
+<footer class="footer">FSCC &middot; <span id="footerInstitucionNombre">Sanatorio Parque</span> &middot; v45</footer>
 </div><!-- /app-wrap -->
 
 <!-- ══ MODAL FOTO ══ -->
@@ -3191,20 +3216,26 @@ function construirDatosDemo(){
 
   const servExtDemo = { contratistas:[], servicios:[], visitas:[] };
   servExtDemo.contratistas.push(
-    {id:'ctr_demo1',empresa:'LimpiaAire S.A.',rubro:'Filtros de aire',contacto:'Roberto Méndez',telefono:'341-4551000',mail:'info@limpiaire.com',cuit:'30-71234567-9',activo:true,documentos:[{id:'doc_d1',tipo:'Seguro de responsabilidad civil',fechaEmision:addDays(hoy,-180),fechaVenc:addDays(hoy,185),entidad:'La Segunda Seguros',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
-    {id:'ctr_demo2',empresa:'Plomería Integral SRL',rubro:'Plomería',contacto:'Carlos Ruiz',telefono:'341-4552000',mail:'carlos@plomint.com',cuit:'30-71234568-0',activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
-    {id:'ctr_demo3',empresa:'ServCampanas Rosario',rubro:'Campanas',contacto:'Lucía Fern.',telefono:'341-4553000',mail:'servcampanas@mail.com',cuit:'30-71234569-1',activo:true,documentos:[{id:'doc_d2',tipo:'Habilitación municipal',fechaEmision:addDays(hoy,-300),fechaVenc:addDays(hoy,8),entidad:'Municipalidad de Rosario',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
-    {id:'ctr_demo4',empresa:'Ascensores del Litoral',rubro:'Ascensores',contacto:'Martín Gómez',telefono:'341-4554000',mail:'info@asclit.com',cuit:'30-71234570-2',activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
+    {id:'ctr_demo1',empresa:'LimpiaAire S.A.',rubro:'Filtros de aire',contacto:'Roberto Méndez',telefono:'341-4551000',mail:'info@limpiaire.com',cuit:'30-71234567-9',domicilio:'Av. Pellegrini 1234, Rosario',responsableTecnico:'Ing. Roberto Méndez',habilitacion:'RNE 12345',habilitacionVenc:addDays(hoy,200),activo:true,documentos:[{id:'doc_d1',tipo:'Seguro de responsabilidad civil',fechaEmision:addDays(hoy,-180),fechaVenc:addDays(hoy,185),entidad:'La Segunda Seguros',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo2',empresa:'Plomería Integral SRL',rubro:'Plomería',contacto:'Carlos Ruiz',telefono:'341-4552000',mail:'carlos@plomint.com',cuit:'30-71234568-0',domicilio:'Bv. Oroño 567, Rosario',responsableTecnico:'Carlos Ruiz',habilitacion:'',habilitacionVenc:null,activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo3',empresa:'ServCampanas Rosario',rubro:'Campanas',contacto:'Lucía Fern.',telefono:'341-4553000',mail:'servcampanas@mail.com',cuit:'30-71234569-1',domicilio:'Mendoza 890, Rosario',responsableTecnico:'Lucía Fernández',habilitacion:'Hab. Municipal 7890',habilitacionVenc:addDays(hoy,8),activo:true,documentos:[{id:'doc_d2',tipo:'Habilitación municipal',fechaEmision:addDays(hoy,-300),fechaVenc:addDays(hoy,8),entidad:'Municipalidad de Rosario',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo4',empresa:'Ascensores del Litoral',rubro:'Ascensores',contacto:'Martín Gómez',telefono:'341-4554000',mail:'info@asclit.com',cuit:'30-71234570-2',domicilio:'San Martín 456, Rosario',responsableTecnico:'Martín Gómez',habilitacion:'Hab. Técnica 2024-567',habilitacionVenc:addDays(hoy,120),activo:true,documentos:[],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo5',empresa:'FumiClean SRL',rubro:'Fumigación',contacto:'Ana López',telefono:'341-4555000',mail:'info@fumiclean.com',cuit:'30-71234571-3',domicilio:'Córdoba 1500, Rosario',responsableTecnico:'Téc. Ana López',habilitacion:'Hab. SENASA 45678',habilitacionVenc:addDays(hoy,90),activo:true,documentos:[{id:'doc_d3',tipo:'Seguro de responsabilidad civil',fechaEmision:addDays(hoy,-90),fechaVenc:addDays(hoy,275),entidad:'Sancor Seguros',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]},{id:'doc_d4',tipo:'Certificado de productos utilizados',fechaEmision:addDays(hoy,-30),fechaVenc:addDays(hoy,335),entidad:'SENASA',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'ctr_demo6',empresa:'Hielo del Litoral',rubro:'Hielo',contacto:'Pedro Martínez',telefono:'341-4556000',mail:'ventas@hielolitoral.com',cuit:'30-71234572-4',domicilio:'Ruta 9 km 12, Rosario',responsableTecnico:'',habilitacion:'RNPA 02-123456',habilitacionVenc:addDays(hoy,180),activo:true,documentos:[{id:'doc_d5',tipo:'Habilitación sanitaria (RNE/RNPA)',fechaEmision:addDays(hoy,-60),fechaVenc:addDays(hoy,305),entidad:'ANMAT',adjuntoBase64:null,cargadoPor:'Coordinador Demo',cargadoTs:nowISO(),historial:[]}],creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
   );
   servExtDemo.servicios.push(
     {id:'svc_demo1',contratistaId:'ctr_demo1',descripcion:'Limpieza y cambio de filtros de aire',frecuencia:'trimestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,30),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
     {id:'svc_demo2',contratistaId:'ctr_demo2',descripcion:'Desobstrucción de canaletas y desagües',frecuencia:'semestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,5),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
     {id:'svc_demo3',contratistaId:'ctr_demo3',descripcion:'Limpieza profunda de campanas extractoras',frecuencia:'bimestral',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,-3),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
-    {id:'svc_demo4',contratistaId:'ctr_demo4',descripcion:'Control y mantenimiento de montacargas',frecuencia:'mensual',frecuenciaDias:null,sector:'',proximaFecha:addDays(hoy,20),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
+    {id:'svc_demo4',contratistaId:'ctr_demo4',descripcion:'Control y mantenimiento de montacargas',frecuencia:'mensual',frecuenciaDias:null,sector:'',proximaFecha:addDays(hoy,20),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'svc_demo5',contratistaId:'ctr_demo5',descripcion:'Fumigación y desinsectación general',frecuencia:'mensual',frecuenciaDias:null,sector:'Cocina Caliente',proximaFecha:addDays(hoy,15),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'svc_demo6',contratistaId:'ctr_demo6',descripcion:'Provisión de hielo en barras y en bolsa',frecuencia:'semanal',frecuenciaDias:7,sector:'Cocina Fría',proximaFecha:addDays(hoy,3),activo:true,creadoPor:'Coordinador Demo',creadoTs:nowISO(),anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
   );
-  servExtDemo.visitas.push({
-    id:'vis_demo1',servicioId:'svc_demo1',contratistaId:'ctr_demo1',fecha:addDays(hoy,-60),quienVino:'Roberto Méndez (técnico)',descripcionTrabajo:'Se reemplazaron 4 filtros de aire en campana principal y 2 en campana auxiliar. Se verificó caudal de extracción.',observaciones:'Filtros en buen estado general, próximo cambio trimestral.',adjuntoBase64:null,adjuntoNombre:null,registradoPor:'Marta Ibáñez',registradoTs:nowISO(),firmaConformidad:'Coordinador Demo',firmaConformidadUser:'coord.demo',firmaConformidadTs:nowISO(),hallazgo:false,hallazgoNCId:null,anulado:false,anuladoPor:null,anuladoTs:null,anuladoMotivo:null
-  });
+  servExtDemo.visitas.push(
+    {id:'vis_demo1',servicioId:'svc_demo1',contratistaId:'ctr_demo1',fecha:addDays(hoy,-60),quienVino:'Roberto Méndez (técnico)',descripcionTrabajo:'Se reemplazaron 4 filtros de aire en campana principal y 2 en campana auxiliar. Se verificó caudal de extracción.',nroRemito:null,productos:null,observaciones:'Filtros en buen estado general, próximo cambio trimestral.',adjuntoBase64:null,adjuntoNombre:null,certificadoBase64:null,certificadoNombre:null,registradoPor:'Marta Ibáñez',registradoTs:nowISO(),firmaConformidad:'Coordinador Demo',firmaConformidadUser:'coord.demo',firmaConformidadTs:nowISO(),hallazgo:false,hallazgoNCId:null,anulado:false,anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'vis_demo2',servicioId:'svc_demo5',contratistaId:'ctr_demo5',fecha:addDays(hoy,-15),quienVino:'Ana López',descripcionTrabajo:'Fumigación completa de cocina caliente, depósito seco y área de residuos. Aplicación de gel en grietas y zócalos.',nroRemito:'R-2026-00345',productos:null,observaciones:'Sin evidencia de actividad de plagas.',adjuntoBase64:null,adjuntoNombre:null,certificadoBase64:null,certificadoNombre:null,registradoPor:'Marta Ibáñez',registradoTs:nowISO(),firmaConformidad:'Coordinador Demo',firmaConformidadUser:'coord.demo',firmaConformidadTs:nowISO(),hallazgo:false,hallazgoNCId:null,anulado:false,anuladoPor:null,anuladoTs:null,anuladoMotivo:null},
+    {id:'vis_demo3',servicioId:'svc_demo6',contratistaId:'ctr_demo6',fecha:addDays(hoy,-2),quienVino:'Pedro Martínez (chofer)',descripcionTrabajo:'Entrega semanal de hielo para cocina fría.',nroRemito:'R-HL-0892',productos:[{producto:'Hielo en barra 5kg',cantidad:'10 unidades'},{producto:'Hielo en bolsa 2kg',cantidad:'20 bolsas'}],observaciones:'Entrega en horario, cadena de frío OK.',adjuntoBase64:null,adjuntoNombre:null,certificadoBase64:null,certificadoNombre:null,registradoPor:'Marta Ibáñez',registradoTs:nowISO(),firmaConformidad:'Coordinador Demo',firmaConformidadUser:'coord.demo',firmaConformidadTs:nowISO(),hallazgo:false,hallazgoNCId:null,anulado:false,anuladoPor:null,anuladoTs:null,anuladoMotivo:null}
+  );
 
   return {
     currentUser: usersDemo[0],
@@ -3841,7 +3872,7 @@ const DEFAULT_CFG={
   mantEmail:'',
   mantWhatsapp:'',
   mantURLSistema:'',
-  rubrosServicios:['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'],
+  rubrosServicios:['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Fumigación','Control de plagas','Hielo','Limpieza de tanques','Residuos patológicos','Otro'],
   umbralVencServicio:15
 };
 
@@ -3902,7 +3933,7 @@ async function loadDataFromFirebase(){
     const fbVacio = !tasksCargado && !fbUsers && !fbCfg;
 
     if(fbUsers){users=fbUsers;LS.set('fscc_users',users);}
-    if(fbCfg){cfg=fbCfg;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);}
+    if(fbCfg){cfg=fbCfg;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Fumigación','Control de plagas','Hielo','Limpieza de tanques','Residuos patológicos','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);}
     if(tasksCargado){
       // tasks ya cargadas arriba vía subcollections
     } else if(fbVacio){
@@ -4059,7 +4090,7 @@ async function loadDataFromFirebase(){
     fbWatch('fscc_cfg',(val)=>{
       if(_localSaveInProgress)return;
       if(!val)return; // documento vacío/inexistente — no pisar el cfg local válido
-      cfg=val;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);
+      cfg=val;if(!cfg.recurrentes)cfg.recurrentes={};if(!cfg.equipos)cfg.equipos=[];if(!cfg.sectores)cfg.sectores=[];if(!cfg.rubrosServicios)cfg.rubrosServicios=['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Fumigación','Control de plagas','Hielo','Limpieza de tanques','Residuos patológicos','Otro'];if(!cfg.umbralVencServicio)cfg.umbralVencServicio=15;LS.set('fscc_cfg',cfg);
       _renderAllDebounced();
     });
     fbWatch('fscc_users',(val)=>{
@@ -13316,6 +13347,8 @@ function diffDaysServ(a,b){
   return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/(1000*60*60*24));
 }
 function diasFrec(f, dias){
+  if(f==='semanal') return 7;
+  if(f==='quincenal') return 15;
   if(f==='mensual') return 30;
   if(f==='bimestral') return 60;
   if(f==='trimestral') return 90;
@@ -13325,7 +13358,7 @@ function diasFrec(f, dias){
   return 30;
 }
 function labelFrec(f, dias){
-  const map = {mensual:'Mensual',bimestral:'Bimestral',trimestral:'Trimestral',semestral:'Semestral',anual:'Anual'};
+  const map = {semanal:'Semanal',quincenal:'Quincenal',mensual:'Mensual',bimestral:'Bimestral',trimestral:'Trimestral',semestral:'Semestral',anual:'Anual'};
   if(map[f]) return map[f];
   if(f==='custom') return 'Cada '+(dias||'?')+' días';
   return f||'—';
@@ -13345,6 +13378,48 @@ function switchServTab(tab, btn){
   document.getElementById('sextPanelServicios').style.display = tab==='servicios'?'':'none';
   document.getElementById('sextPanelVisitas').style.display = tab==='visitas'?'':'none';
   renderServiciosExt();
+}
+
+const DOCS_OBLIGATORIOS_RUBRO = {
+  'Fumigación':['Seguro de responsabilidad civil','ART','Habilitación sanitaria','Certificado de productos utilizados','Carnet de aplicador'],
+  'Control de plagas':['Seguro de responsabilidad civil','ART','Habilitación sanitaria','Certificado de productos utilizados','Carnet de aplicador'],
+  'Hielo':['Habilitación sanitaria (RNE/RNPA)','Certificado bromatológico','Análisis de agua','Seguro de responsabilidad civil'],
+  'Limpieza de tanques':['Seguro de responsabilidad civil','ART','Habilitación municipal','Certificado de desinfección'],
+  'Residuos patológicos':['Habilitación para transporte de residuos','Seguro ambiental','Manifiesto de transporte','Certificado de disposición final'],
+  'Filtros de aire':['Seguro de responsabilidad civil','ART'],
+  'Campanas':['Seguro de responsabilidad civil','ART','Certificado de limpieza'],
+  'Ascensores':['Seguro de responsabilidad civil','ART','Habilitación técnica','Certificado de mantenimiento'],
+  'Canaletas':['Seguro de responsabilidad civil','ART'],
+  'Plomería':['Seguro de responsabilidad civil','ART']
+};
+
+function mostrarDocsObligRubro(rubro){
+  const box = document.getElementById('sextCtrDocsObligInfo');
+  const lista = document.getElementById('sextCtrDocsObligLista');
+  const docs = DOCS_OBLIGATORIOS_RUBRO[rubro];
+  if(!docs || !docs.length){ box.style.display='none'; return; }
+  lista.innerHTML = docs.map(d=>'<div style="margin:2px 0;">• '+esc(d)+'</div>').join('');
+  box.style.display='block';
+}
+
+let _sextVisProductos = [];
+function agregarProductoVisita(){
+  const nombre = document.getElementById('sextVisProdNombre').value.trim();
+  const cant = document.getElementById('sextVisProdCant').value.trim();
+  if(!nombre){ alert('Ingresá el nombre del producto.'); return; }
+  _sextVisProductos.push({producto:nombre, cantidad:cant||'—'});
+  document.getElementById('sextVisProdNombre').value='';
+  document.getElementById('sextVisProdCant').value='';
+  renderProductosVisita();
+}
+function quitarProductoVisita(idx){
+  _sextVisProductos.splice(idx,1);
+  renderProductosVisita();
+}
+function renderProductosVisita(){
+  const el = document.getElementById('sextVisProductosLista');
+  if(!_sextVisProductos.length){ el.innerHTML=''; return; }
+  el.innerHTML = _sextVisProductos.map((p,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 0;border-bottom:1px dashed var(--border-light);"><span>'+esc(p.producto)+' — <strong>'+esc(p.cantidad)+'</strong></span><button class="btn btn-ghost" style="font-size:10px;padding:2px 6px;color:var(--red);" onclick="quitarProductoVisita('+i+')">✕</button></div>').join('');
 }
 
 // ── Render principal ──
@@ -13395,6 +13470,24 @@ function renderSextContratistas(){
     if(c.mail) h += '<span>✉ '+esc(c.mail)+'</span>';
     if(c.cuit) h += '<span>CUIT: '+esc(c.cuit)+'</span>';
     h += '</div>';
+    if(c.domicilio || c.responsableTecnico){
+      h += '<div class="sext-card-row">';
+      if(c.domicilio) h += '<span>📍 '+esc(c.domicilio)+'</span>';
+      if(c.responsableTecnico) h += '<span>🔧 Resp. técnico: '+esc(c.responsableTecnico)+'</span>';
+      h += '</div>';
+    }
+    if(c.habilitacion || c.habilitacionVenc){
+      h += '<div class="sext-card-row">';
+      if(c.habilitacion) h += '<span>📋 Hab.: '+esc(c.habilitacion)+'</span>';
+      if(c.habilitacionVenc){
+        const habVencida = c.habilitacionVenc < today();
+        const habPorVencer = !habVencida && diffDaysServ(today(), c.habilitacionVenc) <= ((cfg&&cfg.umbralVencServicio)||15);
+        if(habVencida) h += ' <span class="sext-estado vencido">Hab. vencida ('+fmtDate(c.habilitacionVenc)+')</span>';
+        else if(habPorVencer) h += ' <span class="sext-estado porvencer">Hab. vence '+fmtDate(c.habilitacionVenc)+'</span>';
+        else h += ' <span class="sext-estado aldia">Hab. vigente hasta '+fmtDate(c.habilitacionVenc)+'</span>';
+      }
+      h += '</div>';
+    }
     const nDocs = (c.documentos||[]).length;
     h += '<div class="sext-card-row">';
     h += '<span>📄 '+nDocs+' doc'+(nDocs!==1?'s':'')+'</span>';
@@ -13417,9 +13510,10 @@ function renderSextContratistas(){
 }
 
 function openContratistaModal(editId){
-  const rubros = (cfg&&cfg.rubrosServicios)||['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Otro'];
+  const rubros = (cfg&&cfg.rubrosServicios)||['Canaletas','Plomería','Filtros de aire','Campanas','Ascensores','Fumigación','Control de plagas','Hielo','Limpieza de tanques','Residuos patológicos','Otro'];
   const sel = document.getElementById('sextCtrRubro');
   sel.innerHTML = '<option value="">Seleccionar...</option>' + rubros.map(r=>'<option value="'+esc(r)+'">'+esc(r)+'</option>').join('');
+  sel.onchange = ()=> mostrarDocsObligRubro(sel.value);
   if(editId){
     const c = serviciosExt.contratistas.find(x=>x.id===editId);
     if(!c) return;
@@ -13431,6 +13525,11 @@ function openContratistaModal(editId){
     document.getElementById('sextCtrTel').value = c.telefono||'';
     document.getElementById('sextCtrMail').value = c.mail||'';
     document.getElementById('sextCtrCuit').value = c.cuit||'';
+    document.getElementById('sextCtrDomicilio').value = c.domicilio||'';
+    document.getElementById('sextCtrResponsable').value = c.responsableTecnico||'';
+    document.getElementById('sextCtrHabilitacion').value = c.habilitacion||'';
+    document.getElementById('sextCtrHabVenc').value = c.habilitacionVenc||'';
+    mostrarDocsObligRubro(c.rubro||'');
   } else {
     document.getElementById('modalContratistaTitle').textContent = 'Nuevo contratista';
     document.getElementById('sextCtrEditId').value = '';
@@ -13440,6 +13539,11 @@ function openContratistaModal(editId){
     document.getElementById('sextCtrTel').value='';
     document.getElementById('sextCtrMail').value='';
     document.getElementById('sextCtrCuit').value='';
+    document.getElementById('sextCtrDomicilio').value='';
+    document.getElementById('sextCtrResponsable').value='';
+    document.getElementById('sextCtrHabilitacion').value='';
+    document.getElementById('sextCtrHabVenc').value='';
+    document.getElementById('sextCtrDocsObligInfo').style.display='none';
   }
   document.getElementById('modalContratista').classList.add('open');
 }
@@ -13452,10 +13556,14 @@ function guardarContratista(){
   const editId = document.getElementById('sextCtrEditId').value;
   const datos = {
     empresa, rubro,
+    domicilio: document.getElementById('sextCtrDomicilio').value.trim(),
     contacto: document.getElementById('sextCtrContacto').value.trim(),
     telefono: document.getElementById('sextCtrTel').value.trim(),
     mail: document.getElementById('sextCtrMail').value.trim(),
-    cuit: document.getElementById('sextCtrCuit').value.trim()
+    cuit: document.getElementById('sextCtrCuit').value.trim(),
+    responsableTecnico: document.getElementById('sextCtrResponsable').value.trim(),
+    habilitacion: document.getElementById('sextCtrHabilitacion').value.trim(),
+    habilitacionVenc: document.getElementById('sextCtrHabVenc').value||null
   };
   if(editId){
     const c = serviciosExt.contratistas.find(x=>x.id===editId);
@@ -13778,8 +13886,14 @@ function openVisitaModal(svcId){
   document.getElementById('sextVisServicio').value = svc.descripcion||'';
   document.getElementById('sextVisQuien').value='';
   document.getElementById('sextVisDesc').value='';
+  document.getElementById('sextVisRemito').value='';
+  _sextVisProductos = [];
+  renderProductosVisita();
+  document.getElementById('sextVisProdNombre').value='';
+  document.getElementById('sextVisProdCant').value='';
   document.getElementById('sextVisObs').value='';
   document.getElementById('sextVisFile').value='';
+  document.getElementById('sextVisCertFile').value='';
   document.getElementById('sextVisPass').value='';
   document.getElementById('sextVisHallazgo').checked = false;
   document.getElementById('modalVisitaServ').classList.add('open');
@@ -13790,6 +13904,8 @@ async function guardarVisitaServ(){
   const fecha = document.getElementById('sextVisFecha').value;
   const quien = document.getElementById('sextVisQuien').value.trim();
   const desc = document.getElementById('sextVisDesc').value.trim();
+  const remito = document.getElementById('sextVisRemito').value.trim();
+  const productos = _sextVisProductos.slice();
   const obs = document.getElementById('sextVisObs').value.trim();
   const pass = document.getElementById('sextVisPass').value;
   const hallazgo = document.getElementById('sextVisHallazgo').checked;
@@ -13802,17 +13918,28 @@ async function guardarVisitaServ(){
   const svc = serviciosExt.servicios.find(s=>s.id===svcId);
   if(!svc){ alert('Servicio no encontrado.'); return; }
   const fileInput = document.getElementById('sextVisFile');
+  const certInput = document.getElementById('sextVisCertFile');
   const file = fileInput.files[0];
-  const finalize = (base64, fileName)=>{
+  const certFile = certInput.files[0];
+  const readFileB64 = (f)=> new Promise((res)=>{ if(!f) return res(null); const r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(f); });
+  const finalize = async ()=>{
+    const base64 = await readFileB64(file);
+    const certBase64 = await readFileB64(certFile);
     if(base64 && base64.length > 1048576){
-      alert('El archivo supera 1MB. Comprimí la imagen o usá un PDF más liviano.');
+      alert('El comprobante supera 1MB. Comprimí la imagen o usá un PDF más liviano.');
+      return;
+    }
+    if(certBase64 && certBase64.length > 1048576){
+      alert('El certificado supera 1MB. Comprimí la imagen o usá un PDF más liviano.');
       return;
     }
     const visita = {
       id: 'vis_'+Date.now()+'_'+Math.floor(Math.random()*1000),
       servicioId:svcId, contratistaId:svc.contratistaId, fecha, quienVino:quien,
-      descripcionTrabajo:desc, observaciones:obs,
-      adjuntoBase64:base64||null, adjuntoNombre:fileName||null,
+      descripcionTrabajo:desc, nroRemito:remito||null, productos:productos.length?productos:null,
+      observaciones:obs,
+      adjuntoBase64:base64||null, adjuntoNombre:file?file.name:null,
+      certificadoBase64:certBase64||null, certificadoNombre:certFile?certFile.name:null,
       registradoPor:currentUser.nombre, registradoTs:nowISO(),
       firmaConformidad:currentUser.nombre, firmaConformidadUser:currentUser.user, firmaConformidadTs:nowISO(),
       hallazgo, hallazgoNCId:null,
@@ -13838,11 +13965,7 @@ async function guardarVisitaServ(){
       }, 100);
     }
   };
-  if(file){
-    const reader = new FileReader();
-    reader.onload = e => finalize(e.target.result, file.name);
-    reader.readAsDataURL(file);
-  } else { finalize(null, null); }
+  await finalize();
 }
 
 function verDetalleVisita(visId){
@@ -13855,12 +13978,26 @@ function verDetalleVisita(visId){
   h += '<div class="sext-card-row"><span>📅 '+esc(v.fecha)+'</span><span>🏭 '+(ctr?esc(ctr.empresa):'—')+'</span></div>';
   h += '<div class="sext-card-row" style="margin-top:6px;"><span>👷 '+esc(v.quienVino||'')+'</span></div>';
   h += '<div style="margin-top:8px;"><strong>Trabajo realizado:</strong><br/>'+esc(v.descripcionTrabajo||'')+'</div>';
+  if(v.nroRemito) h += '<div style="margin-top:6px;"><strong>Nro. remito:</strong> '+esc(v.nroRemito)+'</div>';
+  if(v.productos && v.productos.length){
+    h += '<div style="margin-top:6px;"><strong>Productos / cantidades:</strong></div>';
+    h += '<div style="margin-left:8px;font-size:11px;">';
+    v.productos.forEach(p=>{ h += '<div>• '+esc(p.producto)+' — <strong>'+esc(p.cantidad)+'</strong></div>'; });
+    h += '</div>';
+  }
   if(v.observaciones) h += '<div style="margin-top:6px;"><strong>Observaciones:</strong><br/>'+esc(v.observaciones)+'</div>';
   if(v.adjuntoBase64){
     if(v.adjuntoBase64.startsWith('data:image')){
       h += '<div style="margin-top:8px;"><img src="'+v.adjuntoBase64+'" style="max-width:100%;max-height:200px;border-radius:4px;" /></div>';
     } else {
       h += '<div style="margin-top:8px;"><a href="'+v.adjuntoBase64+'" target="_blank">📎 Ver comprobante'+(v.adjuntoNombre?' ('+esc(v.adjuntoNombre)+')':'')+'</a></div>';
+    }
+  }
+  if(v.certificadoBase64){
+    if(v.certificadoBase64.startsWith('data:image')){
+      h += '<div style="margin-top:8px;"><img src="'+v.certificadoBase64+'" style="max-width:100%;max-height:200px;border-radius:4px;" /></div>';
+    } else {
+      h += '<div style="margin-top:8px;"><a href="'+v.certificadoBase64+'" target="_blank">📜 Ver certificado'+(v.certificadoNombre?' ('+esc(v.certificadoNombre)+')':'')+'</a></div>';
     }
   }
   h += '<div class="sext-firma-box'+(v.firmaConformidad?' sext-firma-ok':'')+'" style="margin-top:10px;">';
@@ -13921,9 +14058,9 @@ function confirmarAnularSext(){
 function exportServCSV(tipo){
   let csv='', filename='';
   if(tipo==='contratistas'){
-    csv = 'Empresa,Rubro,Contacto,Teléfono,Mail,CUIT,Activo\n';
+    csv = 'Empresa,Rubro,Contacto,Teléfono,Mail,CUIT,Domicilio,Resp. Técnico,Habilitación,Vto. Habilitación,Activo\n';
     serviciosExt.contratistas.forEach(c=>{
-      csv += [c.empresa,c.rubro,c.contacto,c.telefono,c.mail,c.cuit,c.activo?'Sí':'No'].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')+'\n';
+      csv += [c.empresa,c.rubro,c.contacto,c.telefono,c.mail,c.cuit,c.domicilio||'',c.responsableTecnico||'',c.habilitacion||'',c.habilitacionVenc||'',c.activo?'Sí':'No'].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',')+'\n';
     });
     filename='contratistas_'+today()+'.csv';
   } else if(tipo==='servicios'){
@@ -13935,11 +14072,12 @@ function exportServCSV(tipo){
     });
     filename='servicios_'+today()+'.csv';
   } else {
-    csv = 'Fecha,Contratista,Servicio,Técnico,Trabajo,Observaciones,Firma,Anulada\n';
+    csv = 'Fecha,Contratista,Servicio,Técnico,Trabajo,Nro. Remito,Productos,Observaciones,Firma,Anulada\n';
     serviciosExt.visitas.forEach(v=>{
       const svc = serviciosExt.servicios.find(s=>s.id===v.servicioId);
       const ctr = serviciosExt.contratistas.find(c=>c.id===v.contratistaId);
-      csv += [v.fecha,ctr?ctr.empresa:'',svc?svc.descripcion:'',v.quienVino,v.descripcionTrabajo,v.observaciones,v.firmaConformidad||'',v.anulado?'Sí':'No'].map(val=>'"'+(val||'').replace(/"/g,'""')+'"').join(',')+'\n';
+      const prods = (v.productos||[]).map(p=>p.producto+': '+p.cantidad).join('; ');
+      csv += [v.fecha,ctr?ctr.empresa:'',svc?svc.descripcion:'',v.quienVino,v.descripcionTrabajo,v.nroRemito||'',prods,v.observaciones,v.firmaConformidad||'',v.anulado?'Sí':'No'].map(val=>'"'+(val||'').replace(/"/g,'""')+'"').join(',')+'\n';
     });
     filename='visitas_'+today()+'.csv';
   }
@@ -14005,7 +14143,7 @@ function buildReporteServiciosHTML(desde, hasta){
     const hall = v.hallazgo ? '⚠ Sí' : '—';
     return `<tr>
       <td>${fmtDate(v.fecha)}</td><td>${ctr?esc(ctr.empresa):'—'}</td><td>${svc?esc(svc.descripcion):'—'}</td>
-      <td>${esc(v.quienVino||'—')}</td><td>${esc(v.descripcionTrabajo||'—')}</td>
+      <td>${esc(v.quienVino||'—')}</td><td>${esc(v.descripcionTrabajo||'—')}</td><td>${esc(v.nroRemito||'—')}</td>
       <td style="text-align:center;">${firmada}</td><td style="text-align:center;">${hall}</td></tr>`;
   }).join('');
 
@@ -14021,8 +14159,11 @@ function buildReporteServiciosHTML(desde, hasta){
     const ec = docsVencidos?'#b02020':docsPorVencer?'#a05c10':'#1a7a4a';
     const eb = docsVencidos?'#fde8e8':docsPorVencer?'#fdf0e0':'#e6f4ed';
     const lbl = docsVencidos?docsVencidos+' vencido(s)':docsPorVencer?docsPorVencer+' por vencer':'Todo vigente';
+    const habLbl = c.habilitacion ? esc(c.habilitacion) : '—';
+    const habVencLbl = c.habilitacionVenc ? (c.habilitacionVenc < today() ? '<span style="color:#b02020;font-weight:600;">Vencida '+fmtDate(c.habilitacionVenc)+'</span>' : fmtDate(c.habilitacionVenc)) : '—';
     return `<tr>
       <td>${esc(c.empresa)}</td><td>${esc(c.rubro||'—')}</td><td>${esc(c.contacto||'—')}</td>
+      <td>${habLbl}</td><td>${habVencLbl}</td>
       <td style="text-align:center;">${docs.length}</td>
       <td><span style="background:${eb};color:${ec};padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600">${lbl}</span></td></tr>`;
   }).join('');
@@ -14066,13 +14207,13 @@ tbody tr{border-bottom:1px solid #e4e3dd;}tbody td{padding:7px 10px;vertical-ali
 
   <div class="sec-title">Visitas realizadas en el período</div>
   ${visRows?`<table>
-    <thead><tr><th>Fecha</th><th>Contratista</th><th>Servicio</th><th>Técnico</th><th>Trabajo realizado</th><th>Firma</th><th>Hallazgo</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Contratista</th><th>Servicio</th><th>Técnico</th><th>Trabajo realizado</th><th>Remito</th><th>Firma</th><th>Hallazgo</th></tr></thead>
     <tbody>${visRows}</tbody>
   </table>`:'<div class="empty-msg">Sin visitas registradas en el período</div>'}
 
   <div class="sec-title">Contratistas y documentación</div>
   ${ctrRows?`<table>
-    <thead><tr><th>Empresa</th><th>Rubro</th><th>Contacto</th><th>Docs</th><th>Estado docs.</th></tr></thead>
+    <thead><tr><th>Empresa</th><th>Rubro</th><th>Contacto</th><th>Habilitación</th><th>Vto. Hab.</th><th>Docs</th><th>Estado docs.</th></tr></thead>
     <tbody>${ctrRows}</tbody>
   </table>`:'<div class="empty-msg">Sin contratistas activos</div>'}
 </div>
